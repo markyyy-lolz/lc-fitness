@@ -1,0 +1,36 @@
+const assert=require('node:assert/strict'),vm=require('node:vm'),fs=require('node:fs')
+const src=p=>fs.readFileSync('docs/'+p+'.html','utf8').split('<script>')[1].split('</script>')[0]
+const nodes={},storage=new Map(),hooks={}
+const el=q=>nodes[q]??={focus(){},querySelectorAll(){return []},classList:{toggle(){},contains(){return false}}}
+const ctx=vm.createContext({location:{protocol:'file:'},document:{body:el('body'),querySelector:el,addEventListener(){}},navigator:{onLine:true},localStorage:{getItem:k=>storage.get(k),setItem:(k,v)=>storage.set(k,v)},setTimeout(){},clearTimeout(){},setInterval(){},addEventListener(k,f){hooks[k]=f}})
+const run=s=>vm.runInContext(s,ctx)
+run(src('kiosk'))
+const data=new Map(), f={doc:(_,g,i)=>g+'/'+i,getDocFromServer:async ref=>({data:()=>data.get(ref),exists:()=>data.has(ref)}),setDoc:async(ref,v)=>data.set(ref,v),runTransaction:async(_,fn)=>fn({get:f.getDocFromServer,set:fallback,update:(r,v)=>data.set(r,{...data.get(r),...v})})}
+function fallback(r,v){data.set(r,v)}
+const active='LC-1234ABCD',expired='LC-01234567',at=Date.parse('2026-12-21T02:00Z')
+data.set('badges/00001234',{member:active});data.set('validity/'+active,{end:'2026-12-26'});data.set('cards/'+active,{name:'Test Person',photo:''});data.set('validity/'+expired,{end:'2026-12-20'})
+;(async()=>{
+ let scan=run('startQueue')(f,null,{uid:'kiosk1'})
+ let result=await scan('00001234',at)
+ assert.equal(result.action,'in');assert.equal(result.name,'Test Person')
+ run('scanResult')(result,at);assert.equal(el('#pass').className,'soon')
+ await assert.rejects(scan(active,at+9999),/Already/)
+ assert.equal((await scan(active,at+10000)).action,'out')
+ await assert.rejects(scan(active,at+20000),/completed/)
+ assert.equal((await scan(expired,at)).action,'expired')
+ ctx.navigator.onLine=false
+ assert.equal((await scan(active,at+86400000)).action,'pending')
+ assert.equal((await scan(active,at+86420000)).action,'pending')
+ assert.equal(data.has('visits/2026-12-22-'+active),false)
+ ctx.navigator.onLine=true;hooks.online();await new Promise(setImmediate)
+ assert.equal(data.get('visits/2026-12-22-'+active).out,at+86420000)
+ assert.equal(storage.get('lc-scans-kiosk1'),'[]')
+ const scope=vm.createContext({setInterval(){},document:ctx.document,location:ctx.location,localStorage:ctx.localStorage})
+ vm.runInContext(src('member'),scope)
+ assert.match(el('#root').innerHTML,/Mika Santos/)
+ assert.match(el('#root').innerHTML,/Attendance/)
+ await el('#renew').onclick({target:el('#renew')});assert.match(el('#root').innerHTML,/Renewal requested/)
+ vm.runInContext("view='payments';render()",scope)
+ assert.match(el('#root').innerHTML,/Cash/)
+ console.log('Passed tap-in, tap-out, exact cooldown, expiry, badge, offline replay, member card, renewal and history tests.')
+})()

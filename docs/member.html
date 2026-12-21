@@ -1,0 +1,82 @@
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LC Fitness | Member portal</title><link rel="stylesheet" href="./glass.css?v=14"><link rel="stylesheet" href="./club.css?v=14"></head>
+<body class="portal"><header><a class="word" href="member.html"><em>LC</em> FITNESS</a><div><button id="mode" aria-label="Switch appearance">Light mode</button> <button hidden id="exit">Sign out</button></div></header>
+<main id="root"><div class="skeleton"></div></main><footer>LC Fitness &middot; Member portal</footer>
+<script src="./client.js"></script><script>
+const root=document.querySelector('#root'),exit=document.querySelector('#exit'),mode=document.querySelector('#mode')
+const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
+const ph=t=>new Date(t+28800000).toISOString().slice(0,10),today=()=>ph(Date.now())
+const date=t=>new Date(t).toLocaleDateString('en-PH',{timeZone:'Asia/Manila',month:'short',day:'numeric',year:'numeric'})
+const time=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit'})
+const money=n=>'\u20b1'+Number(n).toLocaleString('en-PH',{minimumFractionDigits:2})
+const demo=location.protocol==='file:'
+let member,visits=[],payments=[],pending=false,api,db,auth,user,listeners=[],view='visits',epoch=0
+function theme(light){document.body.classList.toggle('light',light);mode.textContent=light?'Dark mode':'Light mode'}
+theme(localStorage.getItem('lc-skin')==='light')
+mode.onclick=()=>{theme(!document.body.classList.contains('light'));localStorage.setItem('lc-skin',document.body.classList.contains('light')?'light':'dark')}
+function login(a,register=false){
+ root.innerHTML=`<section class="entry"><small>MEMBER PORTAL</small><h1>${register?'Create your login':'Welcome back'}</h1><p>${register?'Already a gym member? Create a login, then show your linking code at reception.':'View your membership, visits and payments.'}</p><form><label>Email address<input name="email" type="email" autocomplete="email" required></label><label>Password<input name="password" type="password" autocomplete="${register?'new-password':'current-password'}" required minlength="6"></label><div role="alert"></div><button class="primary">${register?'Create account':'Sign in'}</button></form><button id="change">${register?'I already have a login':'Create a member login'}</button><a href="./index.html">Staff and owner sign-in &rarr;</a></section>`
+ document.querySelector('#change').onclick=()=>login(a,!register)
+ root.querySelector('form').onsubmit=async e=>{
+ e.preventDefault();let d=new FormData(e.target),button=e.submitter;button.disabled=true
+ try{await (register?a.createUserWithEmailAndPassword:a.signInWithEmailAndPassword)(auth,d.get('email').trim(),d.get('password'))}
+ catch{button.disabled=false;root.querySelector('[role=alert]').textContent=register?'Could not create the account. Try signing in if already registered.':'Check your credentials and connection.'}
+ }
+}
+function historyRows(){
+ let isVisit=view==='visits',list=isVisit?visits:payments
+ return list.map(row=>`<div class="item"><div><strong>${isVisit?date(row.at):esc(row.plan)}</strong><p>${isVisit?'Check-in '+time(row.at):date(row.at)+' &middot; '+esc(row.method)}</p></div><b>${isVisit?(row.out?'Out '+time(row.out):ph(row.at)===today()?'In gym':'No exit recorded'):money(row.amount)}</b></div>`).join('')||'<p>No records yet.</p>'
+}
+function render(){
+ if(!member)return
+ const m=member,days=Math.round((Date.parse(m.end)-Date.parse(today()))/86400000),count=visits.filter(v=>ph(v.at).slice(0,7)===today().slice(0,7)).length
+ const status=days<0?'Expired':days===0?'Last day':days+' days left'
+ root.innerHTML=`<div class="welcome"><small>${demo?'LOCAL DEMO':'MEMBER PORTAL'}</small><h1>Hi, ${esc(m.name.split(' ')[0])}</h1></div>
+ <div class="pair"><section class="digital"><div class="word"><em>LC</em> FITNESS</div><div class="identity">${m.photo?.startsWith('data:image/jpeg;base64,')?'<img alt="" src="'+esc(m.photo)+'">':''}<div><h2>${esc(m.name)}</h2><code>${esc(m.id)}</code></div></div><div class="item"><div><small>PLAN</small><strong>${esc(m.plan)}</strong></div><div><small>VALID THROUGH</small><strong>${date(m.end)}</strong></div></div></section>
+ <section class="benefits"><small>THIS MONTH</small><h2>${count} gym visit${count===1?'':'s'}</h2><p>${days<0?'Your membership has expired.':status+' &middot; Valid through '+date(m.end)}</p><button id="renew" class="primary" ${pending?'disabled':''}>${pending?'Renewal requested':'Request renewal'}</button><p id="note" role="status">${pending?'Reception has your request.':'Reception will confirm your plan and payment.'}</p></section></div>
+ <section class="history"><div class="tabs"><button data-tab="visits" aria-pressed="${view==='visits'}">Attendance</button><button data-tab="payments" aria-pressed="${view==='payments'}">Payments</button></div>${historyRows()}</section>`
+ root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view=b.dataset.tab;render()})
+ document.querySelector('#renew').onclick=async e=>{
+ const uid=user?.uid,mid=member.id;e.target.disabled=true
+ if(demo){pending=true;render();return}
+ try{await api.setDoc(api.doc(db,'renewals',mid),{member:mid,uid,requested:api.serverTimestamp()})}
+ catch{if(user?.uid===uid&&document.querySelector('#note')){document.querySelector('#note').textContent='Unable to request renewal. Contact reception.';e.target.disabled=false}}
+ }
+}
+function clear(){
+ epoch++;listeners.splice(0).forEach(stop=>stop());member=null;visits=[];payments=[];pending=false;view='visits'
+}
+function load(u){
+ clear();user=u;const active=epoch;exit.hidden=false
+ root.innerHTML='<div class="skeleton"></div>'
+ function fail(){if(active!==epoch)return;clear();root.innerHTML='<section class="entry">Unable to load your membership. Sign out and contact reception.</section>'}
+ const listen=(ref,callback)=>listeners.push(api.onSnapshot(ref,s=>{if(active===epoch)callback(s)},fail))
+ listen(api.doc(db,'portal',u.uid),link=>{
+ if(!link.exists()){
+ listeners.splice(1).forEach(fn=>fn());member=null;visits=[];payments=[];pending=false
+ root.innerHTML=`<section class="entry"><small>LINK YOUR MEMBERSHIP</small><h1>One more step</h1><p>Show this account code to reception so they can verify your identity and connect your membership.</p><code>${esc(u.uid)}</code><p>Keep this screen open. Your card will appear once linked.</p><a href="./index.html">Staff and owner sign-in &rarr;</a></section>`;return}
+ const id=link.data().member;listeners.splice(1).forEach(fn=>fn())
+ let seen=new Set()
+ function done(k){seen.add(k);if(seen.size===4)render()}
+ listen(api.doc(db,'members',id),s=>{if(!s.exists())return fail();member={...s.data(),id};done('member')})
+ for(let key of ['visits','payments'])listen(api.query(api.collection(db,key),api.where('member','==',id)),s=>{
+ let list=s.docs.map(v=>v.data()).sort((a,b)=>b.at-a.at)
+ if(key==='visits')visits=list;else payments=list;done(key)
+ })
+ listen(api.doc(db,'renewals',id),s=>{pending=s.exists();done('pending')})
+ })
+}
+async function start(){
+ if(demo){
+ member={name:'Mika Santos',plan:'Monthly',id:'LC-1001',end:ph(Date.now()+6*86400000)}
+ visits=[0,2,4,7].map(n=>({at:Date.now()-n*86400000-3600000,out:Date.now()-n*86400000}))
+ payments=[{at:Date.now()-23*86400000,amount:1000,plan:'Monthly',method:'Cash'}];render();return
+ }
+ const [app,a,f]=await Promise.all(['app','auth','firestore'].map(x=>import('https://www.gstatic.com/firebasejs/11.10.0/firebase-'+x+'.js')))
+ const project=app.initializeApp(window.lcConfig);api=f;db=f.getFirestore(project);auth=a.getAuth(project)
+ await a.setPersistence(auth,a.inMemoryPersistence)
+ exit.onclick=()=>a.signOut(auth)
+ a.onAuthStateChanged(auth,u=>{if(u)load(u);else{clear();user=null;exit.hidden=true;login(a)}})
+}
+let lastDate=today();setInterval(()=>{if(today()!==lastDate){lastDate=today();if(member)render()}},30000)
+start().catch(()=>root.textContent='Check your connection and reload the portal.')
+</script></body></html>

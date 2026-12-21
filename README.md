@@ -1,10 +1,10 @@
-# LC Fitness • v1.3
+# LC Fitness • v1.4
 GitHub Pages serves docs on main. [Staff dashboard](https://markyyy-lolz.github.io/lc-fitness/) · [Check-in kiosk](https://markyyy-lolz.github.io/lc-fitness/kiosk.html)
 
 ## Windows
 Extract the ZIP first. Run LCFitness.exe for the staff window or LCFitness-Kiosk.exe for full-screen check-in. Both default to GitHub Pages. Press Alt+F4 to close the kiosk and clear its in-memory login. Run Kiosk-Demo.cmd for local testing with LC-1001. The demo is separate from the dashboard. Open docs/index.html locally (append #staff for staff mode) for fictional dashboard data. Use only test information in local files.
 
-The unsigned launcher uses Edge, Chrome or Brave with a separate kiosk browser profile. It does not lock the Windows desktop or restrict other Windows shortcuts. Use a dedicated Windows account and supervised station. A USB scanner should enter the membership ID and send Enter. Manual ID entry also works. The display clears after each check-in. A second visit on the same Philippine calendar day is rejected.
+The unsigned launcher uses Edge, Chrome or Brave with a separate kiosk browser profile. It does not lock the Windows desktop or restrict other Windows shortcuts. Use a dedicated Windows account and supervised station. A USB scanner should enter the membership ID and send Enter. Manual ID entry also works. The display clears after each check-in. The next tap after 10 seconds records departure. One session per Philippine day. Open Alerts or Attendance for manual checkout.
 
 ## First setup
 1. In Firebase Authentication for lc-fitness-44384 create three distinct email/password users. Never commit credentials. Copy each UID from the Users list.
@@ -15,3 +15,10 @@ The unsigned launcher uses Edge, Chrome or Brave with a separate kiosk browser p
 
 ## Maintenance
 Run build.cmd on x64 Windows with .NET Framework 4.x to rebuild both launchers. Run node test.cjs and node kiosk-test.cjs with Node 22+. These use simulated browser elements. The staff app loads full collections and assumes trusted operators. Payment entries record money already received. No money is transferred.
+
+## Member portal and smart kiosk
+Visit https://markyyy-lolz.github.io/lc-fitness/member.html and create a personal login. Show the account code at reception. Staff must verify identity, then open Members > Profile > Link account and enter that code. Use Unlink account to revoke access. Members can view the digital card, monthly visits and payment history. A renewal request appears under Alerts. It does not collect money or extend access until staff record a renewal. Open docs/member.html locally for fictional demo data.
+
+For members created before v1.4 use Edit and Save once to populate validity before scanning. While a signed-in kiosk stays open, offline taps are stored locally with the scanned identifier and time. Pending scans do not verify access. Keep the kiosk open until synchronized. Private browser sessions can discard the queue when closed. The kiosk retries on reconnect and every 20 seconds. Scans older than 24 hours or rejected by the server need staff review in Alerts. Verify device time and check attendance before resolving alerts. Automatic voice greetings depend on available browser voices. The Voice button mutes greetings.
+
+Run node club-test.cjs for the simulated member and kiosk workflows. For local kiosk tests use LC-1001 for a membership expiring soon and LC-1003 for an expired pass.
