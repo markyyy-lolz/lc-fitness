@@ -40,9 +40,15 @@ function decide(previous,at,end){
  }
  return day(at)>end?'expired':'in'
 }
-function say(text){
+function say(text,cheerful=false){
  if(localStorage.getItem('lc-voice')==='off'||!globalThis.speechSynthesis||document.hidden)return
- try{speechSynthesis.cancel();const speech=new SpeechSynthesisUtterance(text);speech.lang='en-PH';speechSynthesis.speak(speech)}catch{}
+ try{
+  speechSynthesis.cancel()
+  const speech=new SpeechSynthesisUtterance(text)
+  speech.lang='en-PH'
+  if(cheerful){speech.pitch=1.22;speech.rate=1.05}
+  speechSynthesis.speak(speech)
+ }catch{}
 }
 function scanResult(info,t){
  if(!info||document.hidden)return
@@ -55,8 +61,9 @@ function scanResult(info,t){
  showPass(info,t)
  $('#stamp').textContent=expired?'No entry recorded':(leaving?'Checked out at ':'Checked in at ')+new Date(t).toLocaleTimeString('en-US',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit'})
  message(expired?'Membership expired':leaving?'Checked out. See you soon!':'Checked in. Enjoy your workout!',!expired)
- const first=info.name.split(' ')[0]
- say(expired?'Please see reception.':(leaving?'See you soon':'Welcome back')+(first==='Member'?'':', '+first))
+ const first=info.name.trim().split(/\s+/)[0]||'Member'
+ if(expired)say('Please see reception.')
+ else say((leaving?'See you soon, ':'Welcome back, ')+first+'!',true)
 }
 function startQueue(f,db,user){
  const key='lc-scans-'+user.uid
@@ -151,7 +158,12 @@ function ready(save){
  const voice=document.createElement('button')
  voice.className='voice';voice.type='button'
  function label(){voice.textContent=localStorage.getItem('lc-voice')==='off'?'Voice off':'Voice on'}
- voice.onclick=()=>{localStorage.setItem('lc-voice',localStorage.getItem('lc-voice')==='off'?'on':'off');label()}
+ voice.onclick=()=>{
+  const enable=localStorage.getItem('lc-voice')==='off'
+  localStorage.setItem('lc-voice',enable?'on':'off');label()
+  if(enable)say('Welcome back, Member!',true)
+  else globalThis.speechSynthesis?.cancel()
+ }
  label();$('footer').append(voice)
  }
  input.focus()

@@ -13,7 +13,20 @@ data.set('badges/00001234',{member:active});data.set('validity/'+active,{end:'20
  let scan=run('startQueue')(f,null,{uid:'kiosk1'})
  let result=await scan('00001234',at)
  assert.equal(result.action,'in');assert.equal(result.name,'Test Person')
+ const spoken=[]
+ ctx.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
+ ctx.speechSynthesis={cancel(){},speak(v){spoken.push(v)}}
  run('scanResult')(result,at);assert.equal(el('#pass').className,'soon')
+ assert.equal(spoken[0].text,'Welcome back, Test!')
+ assert(spoken[0].pitch>1 && spoken[0].rate>1)
+ run('scanResult')({...result,name:'Member'},at)
+ assert.equal(spoken[1].text,'Welcome back, Member!')
+ run('scanResult')({...result,action:'expired'},at)
+ assert.equal(spoken[2].text,'Please see reception.')
+ assert.equal(spoken[2].pitch,undefined)
+ storage.set('lc-voice','off')
+ run('scanResult')(result,at);assert.equal(spoken.length,3)
+ storage.delete('lc-voice')
  await assert.rejects(scan(active,at+9999),/Already/)
  assert.equal((await scan(active,at+10000)).action,'out')
  await assert.rejects(scan(active,at+20000),/completed/)
