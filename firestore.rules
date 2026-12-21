@@ -52,6 +52,8 @@ service cloud.firestore {
       && request.resource.data.price is number && request.resource.data.price >= 0;
   }
   match /kiosks/{uid} {
+    allow create, update: if owner() && uid.matches('[A-Za-z0-9_-]{28}')
+      && request.resource.data.keys().hasOnly(['enabled']) && request.resource.data.enabled is bool;
     allow get: if request.auth != null && request.auth.uid == uid;
   }
   function two(n) { return n < 10 ? '0' + string(n) : string(n); }

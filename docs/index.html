@@ -115,7 +115,7 @@ function checkout(v){
 }
 function toolsBar(){
  const count=reviews.length+requests.length+members.filter(m=>status(m)==='Expiring').length
- return '<div class="deskTools">'+btn('☰','collapse','','fold')+btn(localStorage.getItem('lc-skin')==='light'?'Dark':'Light','theme','','skin')+btn('Alerts ('+count+')','alerts','','alerts')+'<a href="./member.html">Member portal</a></div>'
+ return '<div class="deskTools">'+btn('☰','collapse','','fold')+btn(localStorage.getItem('lc-skin')==='light'?'Dark':'Light','theme','','skin')+btn('Alerts ('+count+')','alerts','','alerts')+(owner&&!demo?btn('Kiosk access','station','','skin'):'')+'<a href="./member.html">Member portal</a></div>'
 }
 
 function log(list){return table('Member|Date|In|Out',list.map(v=>[person(find(v.member)),fmt(v.at),time(v.at),v.out?time(v.out):phToday(v)?btn('Check out','checkout',v.id):'No exit']))}
@@ -215,6 +215,12 @@ document.addEventListener('click',e=>{
 let b=e.target.closest('[data-act]');if(!b)return
 let {act,id}=b.dataset
 if(['profile','pair','renew','edit','dismiss','checkout'].includes(act)&&modal.open)modal.close()
+if(act==='station'&&owner&&!demo)return form('Kiosk access',field('Device code','uid')+'<p>Only approve the code shown on your gym computer. Keep a copy to revoke access later.</p><label>Access<select name="permission" required><option value="">Choose access</option><option value="enable">Enable</option><option value="disable">Disable</option></select></label>','Apply',async d=>{
+ const uid=d.uid.trim(),enabled=d.permission==='enable'
+ check(/^[A-Za-z0-9_-]{28}$/.test(uid),'Enter the complete 28-character device code.')
+ await api.setDoc(api.doc(db,'kiosks',uid),{enabled})
+ return enabled?'Kiosk approved':'Kiosk disabled'
+})
 if(act==='profile')return profile(find(id))
 if(act==='pair')return pair(find(id))
 if(act==='alerts')return alerts()

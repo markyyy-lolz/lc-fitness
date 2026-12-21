@@ -4,21 +4,12 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#fafafa;background:radial-gradient(ellipse at 12% 110%,#441416,transparent 45%),linear-gradient(120deg,#111113 66%,#18181b 66% 72%,#111113 72% 75%,#18181b 75% 81%,#111113 81%);font:17px 'Segoe UI',Arial,sans-serif;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}header,footer{display:flex;align-items:center;justify-content:space-between;padding:22px 5vw;gap:15px;color:#c8c8cf;font-size:15px}#brand{width:clamp(95px,10vw,150px)}time{font-size:clamp(20px,2.4vw,36px);color:white;font-weight:600;display:block}header div{text-align:right}main{align-self:center;justify-self:center;text-align:center;width:min(92vw,590px);padding:20px 0}small{color:#ff7477;font-weight:bold;text-transform:uppercase;letter-spacing:3px}h1{font-size:clamp(39px,5vw,64px);margin:12px 0;letter-spacing:-2px;line-height:1.08}p{color:#c4c4ca;margin:0 0 28px;line-height:1.55}form{display:grid;gap:14px}input,button{font:inherit;color:white;border-radius:14px;padding:19px;background:#222226;border:1px solid #525258;min-width:0}input:focus{outline:2px solid #fa6467}#code{text-align:center;letter-spacing:3px;font-size:clamp(22px,3vw,32px);text-transform:uppercase;font-weight:600}button{background:#d52c34;font-weight:700;font-size:21px;border:0;cursor:pointer}button:disabled{opacity:.55}output{display:block;font-size:21px;min-height:65px;padding:18px 0;color:#ff9898}output.ok{color:#74edb7}footer{border-top:1px solid #ffffff18}footer span:first-child::before{content:'';display:inline-block;border-radius:50%;width:9px;height:9px;background:#e04a50;margin-right:8px}footer span.ready::before{background:#61d7a1}
 #pass{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at top,#20342e,#0b0b0d 72%);padding:18px;pointer-events:none;z-index:2}#pass[hidden],#face[hidden],#initials[hidden]{display:none}#pass article{text-align:center;width:min(620px,95vw)}#pass small{color:#89efbc}#face,#initials{width:min(34vh,275px,60vw);aspect-ratio:1;object-fit:cover;border-radius:24px;box-shadow:0 0 0 4px #68d8a0,0 10px 65px #08140c;margin:0 auto 4vh;display:grid;place-items:center;background:#202626;font-weight:700;font-size:10vh}#pass h2{font-size:clamp(30px,6vh,58px);margin:12px 0;overflow-wrap:anywhere;line-height:1.1}#number{font:600 clamp(18px,3vh,30px) Consolas,monospace;letter-spacing:3px}#stamp{margin:14px 0 0;color:#c1ccc7}#pass article:after{content:'';display:block;height:4px;margin:4vh auto 0;border-radius:4px;background:#73e8ac;animation:reset 5s linear forwards}@keyframes reset{to{transform:scaleX(0)}} 
-</style><link rel="stylesheet" href="./glass.css?v=14"><link rel="stylesheet" href="./club.css?v=14"><body class="station">
+#setup[hidden],#pair[hidden]{display:none!important}</style><link rel="stylesheet" href="./glass.css?v=14"><link rel="stylesheet" href="./club.css?v=14"><body class="station">
 <header><svg id="brand" viewBox="210 295 705 450" aria-label="LC Fitness" role="img" fill="white"><path d="M221 618L514 304L370 557H504L565 618ZM437 534L531 422Q563 384 614 384H902L828 436H617Q593 436 572 461L514 534ZM531 550H845L595 615Z"/><path fill="#c54542" d="M616 623L809 574L642 651Z"/><text x="318" y="720" font-family="Impact,Arial" font-weight="900" font-style="italic" font-size="53" letter-spacing="16" textLength="356" lengthAdjust="spacingAndGlyphs"><tspan fill="#c54542">LC</tspan> FITNESS</text></svg><div><time></time><span id="date"></span></div></header>
-<main><div class="art" aria-hidden="true"><img src="./pass.svg" class="passArt" alt=""></div><div class="gate"><small>Check-in station</small><h1>Connecting…</h1><p></p><form></form><output role="status" aria-live="polite"></output><a class="return" href="./index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Staff &amp; owner dashboard</a></div></main>
+<main><div class="art" aria-hidden="true"><img src="./pass.svg" class="passArt" alt=""></div><div class="gate"><small>Check-in station</small><h1>Connecting…</h1><p></p><form></form><output role="status" aria-live="polite"></output><div id="setup" hidden style="font-size:15px;line-height:1.5;color:#ddd"><span></span><strong style="user-select:all;display:block;overflow-wrap:anywhere" id="device"></strong><button type="button" id="pair" hidden style="margin-top:10px">Pair this device</button></div><a class="return" href="./index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Staff &amp; owner dashboard</a></div></main>
 <div id="pass" hidden role="status" aria-live="polite"><article><img id="face" hidden alt="Member portrait"><div id="initials"></div><small>Check-in confirmed</small><h2 id="who"></h2><div id="number"></div><div id="days"></div><p id="stamp"></p></article></div>
 <footer><span id="status">Starting kiosk</span><span>Need help? Ask the front desk.</span></footer>
 <script src="./client.js"></script><script>
-document.addEventListener('click',function revealPassword(e){
- const button=e.target.closest('.eye')
- if(!button)return
- const input=button.previousElementSibling,show=input.type==='password'
- input.type=show?'text':'password'
- button.setAttribute('aria-pressed',String(show))
- button.setAttribute('aria-label',show?'Hide password':'Show password')
-})
-
 const $=s=>document.querySelector(s),form=$('form'),out=$('output'),demo=location.protocol==='file:'
 const day=t=>new Date(t+28800000).toISOString().slice(0,10)
 const clock=()=>{let d=new Date(),zone={timeZone:'Asia/Manila'}
@@ -197,25 +188,54 @@ input.oninput=()=>{
  finally{busy=false;input.disabled=false;$('button:not(.eye)').disabled=false;input.focus();timer=setTimeout(()=>{resetPass();message('')},5000)}
  }
 }
-async function boot(){
- if(demo)return ready(sample)
- let base='https://www.gstatic.com/firebasejs/11.10.0/'
- const [app,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(base+'firebase-'+name+'.js')))
- let project=app.initializeApp(window.lcConfig),auth=a.getAuth(project),db=f.getFirestore(project)
- await a.setPersistence(auth,a.inMemoryPersistence)
- $('#status').textContent='Kiosk locked';$('h1').textContent='Start kiosk'
- $('p').textContent='Use your dedicated kiosk account to start scanning.'
- form.innerHTML='<div><label for="email">Kiosk email</label><div class="slot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg><input id="email" name="email" type="email" required autocomplete="off" placeholder="name@example.com"></div></div><div><label for="secret">Password</label><div class="slot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><input id="secret" name="password" required type="password" autocomplete="off" placeholder="Enter your password"><button type="button" class="eye" aria-pressed="false" aria-label="Show password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></button></div></div><button type="submit">Start check-in <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>'
- form.onsubmit=async e=>{
- e.preventDefault();$('button:not(.eye)').disabled=true;message('Connecting…')
- try{
- let {user}=await a.signInWithEmailAndPassword(auth,$('input').value.trim(),$('#secret').value)
- const role=await f.getDocFromServer(f.doc(db,'kiosks',user.uid))
- if(role.data()?.enabled!==true)throw Error()
- message('')
- const save=startQueue(f,db,user);ready(save);if(!navigator.onLine)$('#status').textContent='Offline'
- }catch{await a.signOut(auth);$('#secret').value='';message('Check your kiosk login. Staff and owners sign in on the dashboard.');$('button:not(.eye)').disabled=false}
+async function connectStation(a,auth,f,db){
+ await auth.authStateReady()
+ const pair=$('#pair'),info=$('#setup'),code=$('#device')
+ function status(label,hint){
+  $('#status').textContent=label;$('#status').className=''
+  info.hidden=false;info.querySelector('span').textContent=hint
+ }
+ function watch(user){
+  pair.hidden=true;code.textContent=user.uid
+  status('Checking device','Checking device approval…')
+  let active=false
+  f.onSnapshot(f.doc(db,'kiosks',user.uid),{includeMetadataChanges:true},snap=>{
+   if(snap.metadata.fromCache)return
+   if(snap.data()?.enabled!==true){
+    if(active)return location.reload()
+    status('Approval needed','Owner dashboard → Kiosk access → Enable this device code')
+    return
+   }
+   if(active)return
+   active=true;info.hidden=true;code.textContent=''
+   record=startQueue(f,db,user);message('')
+   $('#status').className='ready'
+  },()=>{if(active)return location.reload();status('Unavailable','Reconnect and reload this station.')})
+ }
+ if(auth.currentUser)return watch(auth.currentUser)
+ status('Setup needed','First use only. Pair this gym computer to enable attendance.')
+ pair.hidden=false
+ pair.onclick=async()=>{
+  pair.disabled=true
+  try{
+   const random=()=>crypto.randomUUID().replaceAll('-','')
+   const device=await a.createUserWithEmailAndPassword(auth,'station-'+random()+'@devices.lcfitness.invalid',random())
+   watch(device.user)
+  }catch(err){
+   pair.disabled=false;status('Setup failed','Check your connection and allow browser storage. Try again.')
+  }
  }
 }
-boot().catch(()=>message('Unable to connect. Check your internet connection and restart.'))
+let record
+async function boot(){
+ if(demo)return ready(sample)
+ ready((id,t)=>{if(!record)throw Error('Device approval required. No visit recorded.');return record(id,t)})
+ $('#status').textContent='Connecting';$('#status').className=''
+ let base='https://www.gstatic.com/firebasejs/11.10.0/'
+ const [app,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(base+'firebase-'+name+'.js')))
+ const project=app.initializeApp(window.lcConfig,'lc-station')
+ const auth=a.initializeAuth(project,{persistence:a.browserLocalPersistence})
+ await connectStation(a,auth,f,f.getFirestore(project))
+}
+boot().catch(()=>{$('#status').textContent='Unavailable';message('Unable to connect. Check internet and browser storage, then restart.')})
 </script></html>

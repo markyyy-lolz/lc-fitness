@@ -18,8 +18,7 @@ class Launcher {
       string flags="--app=\""+url+"\" --window-size=1370,900";
       if(kiosk){
        flags="--no-first-run --no-default-browser-check --user-data-dir=\""+profile+"\" --kiosk \""+url+"\"";
-       if(browser.Contains("msedge"))flags+=" --edge-kiosk-type=fullscreen";
-       else flags+=" --incognito";
+       if(browser.Contains("msedge"))flags=flags.Replace("--kiosk ", "--start-fullscreen --app=");
       }
       Process.Start(exe,flags);return;
      }

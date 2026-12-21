@@ -1,0 +1,28 @@
+const vm=require('node:vm'),fs=require('node:fs'),assert=require('node:assert/strict')
+const source=fs.readFileSync('docs/kiosk.html','utf8')
+assert(!source.includes('signInWithEmailAndPassword'))
+let nodes={},watch,registered=0,reloaded=0
+const $=s=>nodes[s]??={querySelector:$}
+const context=vm.createContext({$,crypto:require('node:crypto').webcrypto,location:{reload(){reloaded++}},startQueue:()=>()=>true,message(){}})
+vm.runInContext(source.slice(source.indexOf('async function connectStation'),source.indexOf('async function boot')),context)
+const auth={authStateReady:async()=>{}},sdk={createUserWithEmailAndPassword:async()=>{registered++;return {user:auth.currentUser={uid:'A'.repeat(28)}}}}
+const connect=()=>context.connectStation(sdk,auth,{doc(){},onSnapshot(ref,opts,cb){watch=(enabled,fromCache=false)=>cb({metadata:{fromCache},data:()=>({enabled})})}},null)
+;(async()=>{
+ await connect()
+ assert.equal(registered,0)
+ await $('#pair').onclick()
+ watch(false)
+ assert.equal(vm.runInContext('record',context),undefined)
+ watch(true,true)
+ assert.equal(vm.runInContext('record',context),undefined)
+ watch(true)
+ assert(vm.runInContext('record()',context))
+ vm.runInContext('record=undefined',context)
+ await connect()
+ watch(true)
+ assert.equal(registered,1)
+ assert(vm.runInContext('record()',context))
+ watch(false)
+ assert.equal(reloaded,1)
+ console.log('Passed new, pending, cached, approved, reopened and revoked device tests')
+})()
