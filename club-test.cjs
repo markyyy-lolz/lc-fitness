@@ -29,7 +29,16 @@ data.set('badges/00001234',{member:active});data.set('validity/'+active,{end:'20
  storage.delete('lc-voice')
  await assert.rejects(scan(active,at+9999),/Already/)
  assert.equal((await scan(active,at+10000)).action,'out')
- await assert.rejects(scan(active,at+20000),/completed/)
+ await assert.rejects(scan(active,at+19999),/10 seconds/)
+ const base='visits/2026-12-21-'+active
+ for(let i=1;i<=5;i++){
+  const t=at+i*20000
+  assert.equal((await scan('00001234',t)).action,'in')
+  assert.equal(data.get(base+'-'+(t-20000)).out,t-10000)
+  assert.equal(data.get(base).at,t)
+  assert.equal((await scan(active,t+10000)).action,'out')
+ }
+ assert.equal([...data.keys()].filter(k=>k.startsWith(base)).length,6)
  assert.equal((await scan(expired,at)).action,'expired')
  ctx.navigator.onLine=false
  assert.equal((await scan(active,at+86400000)).action,'pending')

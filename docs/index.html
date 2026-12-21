@@ -109,7 +109,11 @@ function checkout(v){
  if(!v)return
  form('Check out',person(find(v.member))+'<p>Record departure now?</p>','Check out',async()=>{
  const out=Date.now();check(out-v.at>=10000,'Wait 10 seconds after arrival.')
- if(demo){v.out=out;saveDemo()}else await api.updateDoc(api.doc(db,'visits',v.id),{out,exitBy:account.uid})
+ if(demo){v.out=out;saveDemo()}else await api.runTransaction(db,async tx=>{
+  const ref=api.doc(db,'visits',v.id),current=(await tx.get(ref)).data()
+  check(current?.at===v.at&&!current.out,'Visit changed. Refresh attendance.')
+  tx.update(ref,{out,exitBy:account.uid})
+ })
  return 'Departure recorded'
  })
 }
@@ -164,12 +168,30 @@ try{let msg=await action(Object.fromEntries(new FormData(e.target)));modal.close
 const field=(label,name,value='',attrs='required')=>`<label>${label}<input name="${name}" value="${esc(value)}" maxlength="80" ${attrs}></label>`
 function check(ok,msg){if(!ok)throw Error(msg)}
 function put(list,data){let i=list.findIndex(v=>v.id===data.id);if(i<0)list.unshift(data);else list[i]=data}
+function archiveVisit(previous,next){
+ if(!previous)return
+ check(previous.out,'Already checked in. Check out first.')
+ check(next.at>=previous.out+10000,'Wait 10 seconds after check-out.')
+ return {...previous,id:next.id+'-'+previous.at}
+}
 async function write(group,data,old,receipt){
+if(group==='visits'){
+ if(demo){
+  const archive=archiveVisit(visits.find(v=>v.id===data.id),data)
+  if(archive)put(visits,archive)
+ }else return api.runTransaction(db,async tx=>{
+  const ref=api.doc(db,'visits',data.id)
+  const archive=archiveVisit((await tx.get(ref)).data(),data)
+  const m=await tx.get(api.doc(db,'members',data.member))
+  check(m.exists()&&m.data().end>=today(),'Membership expired.')
+  if(archive)tx.set(api.doc(db,'visits',archive.id),archive)
+  tx.set(ref,{...data,staff:account.uid})
+ })
+}
 if(demo){put({members,visits,plans}[group],data);if(receipt)put(payments,receipt);saveDemo();return}
 await api.runTransaction(db,async tx=>{
 let ref=api.doc(db,group,data.id),snap=await tx.get(ref)
 check(old?snap.exists()&&snap.data().revision===old.revision:!snap.exists(),'Record changed or already exists. Refresh and retry.')
-if(group==='visits'){let m=await tx.get(api.doc(db,'members',data.member));check(m.exists()&&m.data().end>=today(),'Membership expired.')}
 if(group==='members'&&data.badge&&old?.badge!==data.badge){
  let badge=await tx.get(api.doc(db,'badges',data.badge))
  check(!badge.exists()||badge.data().member===data.id,'This card already belongs to another member.')
@@ -242,7 +264,7 @@ else if(act==='check'){
 form('Member check-in',field('Member ID or name','code','','list="choices" required autocomplete="off"')+'<datalist id="choices">'+members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')+'</datalist>','Check in',async d=>{
 let key=d.code.trim().toUpperCase(),list=members.filter(m=>m.id===key||m.badge&&m.badge===key||m.name.toUpperCase()===key)
 check(list.length===1,'Select a unique member ID.');let m=list[0];check(m.end>=today(),'Membership expired on '+fmt(m.end)+'. Renew first.')
-let v={id:today()+'-'+m.id,member:m.id,at:Date.now()};check(!visits.some(x=>x.id===v.id),'Already checked in today.')
+let v={id:today()+'-'+m.id,member:m.id,at:Date.now()};
 await write('visits',v);return m.name+' checked in at '+time(v.at)})}
 else memberForm(act,find(id))
 })

@@ -34,8 +34,9 @@ function showPass(info,at){
 function message(s,success=false){out.className=success?'ok':'';out.textContent=s}
 function normalize(s){s=s.trim().toUpperCase().replace(/^LC[- ]?/,'');return /^[A-F0-9]{8}$|^[0-9]{4}$/.test(s)?'LC-'+s:null}
 function decide(previous,at,end){
- if(previous){
- if(previous.out||previous.at===at||at<previous.at+10000)throw Error(previous.out?'Visit already completed today.':'Already checked in. Wait 10 seconds before checking out.')
+ if(previous?.out && at<previous.out+10000)throw Error('Already checked out. Wait 10 seconds before returning.')
+ if(previous&&!previous.out){
+ if(at<previous.at+10000)throw Error('Already checked in. Wait 10 seconds before checking out.')
  return 'out'
  }
  return day(at)>end?'expired':'in'
@@ -87,7 +88,13 @@ function startQueue(f,db,user){
  if(previous?.at===at&&previous.staff===user.uid)return {action:'in',end}
  if(previous?.out===at&&previous.exitBy===user.uid)return {action:'out',end}
  const action=decide(previous,at,end)
- if(action==='in')tx.set(ref,{id,member,at,staff:user.uid})
+ if(action==='in'){
+  if(previous){
+   const archive=id+'-'+previous.at
+   tx.set(doc('visits',archive),{...previous,id:archive})
+  }
+  tx.set(ref,{id,member,at,staff:user.uid})
+ }
  if(action==='out')tx.update(ref,{out:at,exitBy:user.uid})
  return {action,end}
  })
@@ -144,7 +151,7 @@ function sample(id,t){
  if(id!=='LC-1001')throw Error('See the front desk to check your membership.')
  const key='lc-tap-'+day(t),existing=JSON.parse(localStorage.getItem(key)||'null')
  let end=day(t+5*86400000),action=decide(existing,t,end)
- localStorage.setItem(key,JSON.stringify(existing?{...existing,out:t}:{at:t}))
+ localStorage.setItem(key,JSON.stringify(action==='out'?{...existing,out:t}:{at:t}))
  return {id,name:'Mika Santos',photo:'',action,end}
 }
 function ready(save){
