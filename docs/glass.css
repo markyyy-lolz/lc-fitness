@@ -111,7 +111,7 @@ body.management:has(.login) main{min-height:0;display:contents}
  .station footer span:last-child{text-align:right}.station footer span:first-child{white-space:nowrap}
  .slot input,.login .slot input{font-size:16px}
 }
-@media(max-height:760px) and (min-width:781px){
+@media(max-height:865px) and (min-width:781px){
  .stage,.station main{padding:14px 0 24px;width:min(90%,1010px)}.mast,.station header{min-height:70px;padding:12px 0}
  #signinLogo,.station #brand{width:76px}.gate,section.login{padding:28px 35px}
  .base,.station footer{padding:12px 0;min-height:52px}.gate p,.login p{margin-bottom:19px;font-size:14px}
