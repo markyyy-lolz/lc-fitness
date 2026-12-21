@@ -1,7 +1,7 @@
-<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LC Fitness | Member portal</title><link rel="stylesheet" href="./glass.css?v=14"><link rel="stylesheet" href="./club.css?v=14"></head>
+<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>LC Fitness | Member portal</title><link rel="stylesheet" href="./glass.css?v=14"><link rel="stylesheet" href="./club.css?v=20"></head>
 <body class="portal"><header><a class="word" href="member.html"><em>LC</em> FITNESS</a><div><button id="mode" aria-label="Switch appearance">Light mode</button> <button hidden id="exit">Sign out</button></div></header>
 <main id="root"><div class="skeleton"></div></main><footer>LC Fitness &middot; Member portal</footer>
-<script src="./client.js"></script><script>
+<script src="./client.js"></script><script src="./qr.js"></script><script src="./brand.js"></script><script>
 const root=document.querySelector('#root'),exit=document.querySelector('#exit'),mode=document.querySelector('#mode')
 const esc=x=>String(x??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const ph=t=>new Date(t+28800000).toISOString().slice(0,10),today=()=>ph(Date.now())
@@ -22,18 +22,86 @@ function login(a,register=false){
  catch{button.disabled=false;root.querySelector('[role=alert]').textContent=register?'Could not create the account. Try signing in if already registered.':'Check your credentials and connection.'}
  }
 }
+let logs=[],monthOffset=0
+function calendar(){
+ const ref=new Date(today()+'T00:00:00Z')
+ ref.setUTCDate(1);ref.setUTCMonth(ref.getUTCMonth()+monthOffset)
+ const start=ref.toISOString().slice(0,7),first=ref.getUTCDay()
+ const title=ref.toLocaleDateString('en-US',{month:'long',year:'numeric',timeZone:'UTC'})
+ ref.setUTCMonth(ref.getUTCMonth()+1);ref.setUTCDate(0)
+ const counts=new Map()
+ for(const v of visits){const d=ph(v.at);counts.set(d,(counts.get(d)||0)+1)}
+ let streak=0,day=Date.parse(today())
+ if(!counts.has(today()))day-=86400000
+ while(counts.has(new Date(day).toISOString().slice(0,10))){streak++;day-=86400000}
+ let cells='<span></span>'.repeat(first)
+ for(let i=1;i<=ref.getUTCDate();i++){
+  const d=start+'-'+String(i).padStart(2,'0'),n=counts.get(d)||0
+  cells+='<span class="'+(n?'trained ':'')+(d===today()?'current':'')+'" title="'+n+' visits">'+i+'</span>'
+ }
+ const badges=[[1,'First visit'],[5,'Five days'],[10,'Ten days'],[30,'Thirty days']].map(([n,title])=>'<span class="'+(counts.size>=n?'earned':'')+'">'+(counts.size>=n?'&#10003; ':'')+title+'</span>').join('')
+ return '<div class="calendar"><div class="item"><button data-step="-1" aria-label="Previous month">&lsaquo;</button><strong>'+title+'</strong><button data-step="1" aria-label="Next month" '+(monthOffset===0?'disabled':'')+'>&rsaquo;</button></div><div class="week">'+[...'SMTWTFS'].map(w=>'<small>'+w+'</small>').join('')+cells+'</div><p>Highlighted days show gym visits.</p></div><div class="milestones"><small>CURRENT STREAK</small><h2>'+streak+' day'+(streak===1?'':'s')+'</h2><p>'+counts.size+' training days overall</p><div class="badges">'+badges+'</div></div>'
+}
+function progress(){
+ const weights=logs.filter(x=>x.kg),latest=weights[0],delta=latest?latest.kg-weights.at(-1).kg:0
+ const minutes=logs.filter(x=>x.day.startsWith(today().slice(0,7))).reduce((a,x)=>a+x.minutes,0)
+ return '<div class="metric"><div><small>LATEST WEIGHT</small><h2>'+(latest?latest.kg+' kg':'&mdash;')+'</h2><p>'+(weights.length>1?(delta>0?'+':'')+delta.toFixed(1)+' kg since first log':'Optional weigh-in')+'</p></div><div><small>THIS MONTH</small><h2>'+minutes+' min</h2><p>Workouts logged</p></div></div><form id="fitness"><label>Date<input type="date" name="day" required max="'+today()+'" value="'+today()+'"></label><label>Weight (kg)<input name="kg" type="number" min="0.1" step=".1" max="700"></label><label>Training minutes<input name="minutes" type="number" min="0" max="1440"></label><button class="primary">Save log</button></form><p id="logNote" role="status">Private to your login. Saving replaces the selected day.</p>'+logs.map(l=>'<div class="item"><strong>'+date(l.day)+'</strong><span>'+(l.kg?l.kg+' kg &middot; ':'')+l.minutes+' min</span><button data-remove="'+esc(l.day)+'">Delete</button></div>').join('')
+}
+async function updateLog(day,entry){
+ const mid=member.id,session=epoch
+ try{
+  if(demo){
+   logs=logs.filter(x=>x.day!==day);if(entry)logs.push({day,...entry})
+   logs.sort((a,b)=>b.day.localeCompare(a.day));render()
+  }else{
+   const ref=api.doc(db,'fitness',user.uid,'members',mid,'days',day)
+   if(entry)await api.setDoc(ref,entry);else await api.deleteDoc(ref)
+  }
+ }catch{if(session===epoch&&view==='progress')document.querySelector('#logNote').textContent='Unable to save. Please try again.'}
+}
+function receipt(i){
+ const p=payments[i]
+ const lines=['LC FITNESS',demo?'DEMO · PAYMENT RECORD':'PAYMENT RECORD',p.id||'Demo',member.name,member.id,date(p.at)+' · '+time(p.at),p.plan,p.method,'Amount received   '+money(p.amount)]
+ const link=document.createElement('a')
+ link.href=URL.createObjectURL(new Blob([lines.join('\r\n')],{type:'text/plain;charset=utf-8'}))
+ link.download='LC-Fitness-'+p.at+'.txt';link.click();setTimeout(()=>URL.revokeObjectURL(link.href),5000)
+}
+function attachExtras(){
+ root.querySelectorAll('[data-step]').forEach(b=>b.onclick=()=>{monthOffset=Math.min(0,monthOffset+Number(b.dataset.step));render()})
+ root.querySelectorAll('[data-receipt]').forEach(b=>b.onclick=()=>receipt(Number(b.dataset.receipt)))
+ root.querySelectorAll('[data-remove]').forEach(b=>b.onclick=()=>{if(confirm('Delete the fitness log for '+b.dataset.remove+'?'))updateLog(b.dataset.remove,null)})
+ const log=document.querySelector('#fitness')
+ if(view==='progress'&&log&&log.elements){
+  const prefill=()=>{
+   const prior=logs.find(l=>l.day===log.elements.day.value)
+   log.elements.kg.value=prior?.kg||''
+   log.elements.minutes.value=prior?.minutes||''
+  }
+  log.elements.day.onchange=prefill;prefill()
+ }
+ if(view==='progress'&&log)log.onsubmit=e=>{
+  e.preventDefault();const d=Object.fromEntries(new FormData(log))
+  if(!+d.kg&&!+d.minutes){document.querySelector('#logNote').textContent='Enter your weight or training minutes.';return}
+  updateLog(d.day,{kg:+d.kg,minutes:+d.minutes})
+ }
+ const qr=document.querySelector('#qr')
+ if(qr)qr.onclick=()=>{const pass=document.querySelector('#fullPass');pass.showModal();pass.onclick=()=>pass.close()}
+}
+
 function historyRows(){
  let isVisit=view==='visits',list=isVisit?visits:payments
- return list.map(row=>`<div class="item"><div><strong>${isVisit?date(row.at):esc(row.plan)}</strong><p>${isVisit?'Check-in '+time(row.at):date(row.at)+' &middot; '+esc(row.method)}</p></div><b>${isVisit?(row.out?'Out '+time(row.out):ph(row.at)===today()?'In gym':'No exit recorded'):money(row.amount)}</b></div>`).join('')||'<p>No records yet.</p>'
+ return list.map((row,i)=>`<div class="item"><div><strong>${isVisit?date(row.at):esc(row.plan)}</strong><p>${isVisit?'Check-in '+time(row.at):date(row.at)+' &middot; '+esc(row.method)}</p></div>${isVisit?'<b>'+(row.out?'Out '+time(row.out):ph(row.at)===today()?'In gym':'No exit recorded')+'</b>':'<b>'+money(row.amount)+'</b><button data-receipt="'+i+'">Receipt &darr;</button>'}</div>`).join('')||'<p>No records yet.</p>'
 }
 function render(){
  if(!member)return
  const m=member,days=Math.round((Date.parse(m.end)-Date.parse(today()))/86400000),count=visits.filter(v=>ph(v.at).slice(0,7)===today().slice(0,7)).length
- const status=days<0?'Expired':days===0?'Last day':days+' days left'
+ const status=m.frozen?'Frozen · '+m.remaining+' days saved':days<0?'Expired':days===0?'Last day':days+' days left'
  root.innerHTML=`<div class="welcome"><small>${demo?'LOCAL DEMO':'MEMBER PORTAL'}</small><h1>Hi, ${esc(m.name.split(' ')[0])}</h1></div>
- <div class="pair"><section class="digital"><div class="word"><em>LC</em> FITNESS</div><div class="identity">${m.photo?.startsWith('data:image/jpeg;base64,')?'<img alt="" src="'+esc(m.photo)+'">':''}<div><h2>${esc(m.name)}</h2><code>${esc(m.id)}</code></div></div><div class="item"><div><small>PLAN</small><strong>${esc(m.plan)}</strong></div><div><small>VALID THROUGH</small><strong>${date(m.end)}</strong></div></div></section>
- <section class="benefits"><small>THIS MONTH</small><h2>${count} gym visit${count===1?'':'s'}</h2><p>${days<0?'Your membership has expired.':status+' &middot; Valid through '+date(m.end)}</p><button id="renew" class="primary" ${pending?'disabled':''}>${pending?'Renewal requested':'Request renewal'}</button><p id="note" role="status">${pending?'Reception has your request.':'Reception will confirm your plan and payment.'}</p></section></div>
- <section class="history"><div class="tabs"><button data-tab="visits" aria-pressed="${view==='visits'}">Attendance</button><button data-tab="payments" aria-pressed="${view==='payments'}">Payments</button></div>${historyRows()}</section>`
+ <div class="pair"><section class="digital"><div class="word"><em>LC</em> FITNESS</div><div class="identity">${m.photo?.startsWith('data:image/jpeg;base64,')?'<img alt="" src="'+esc(m.photo)+'">':''}<div><h2>${esc(m.name)}</h2><code>${esc(m.id)}</code></div>${typeof memberQR==='function'?'<button id="qr" aria-label="Enlarge QR code">'+memberQR(m.id)+'</button><dialog id="fullPass">'+memberQR(m.id)+'<h2>'+esc(m.id)+'</h2><p>Tap to close</p></dialog>':''}</div><div class="item"><div><small>PLAN</small><strong>${esc(m.plan)}</strong></div><div><small>VALID THROUGH</small><strong>${date(m.end)}</strong></div></div></section>
+ <section class="benefits"><small>THIS MONTH</small><h2>${count} gym visit${count===1?'':'s'}</h2><p>${m.frozen?status:days<0?'Your membership has expired.':status+' &middot; Valid through '+date(m.end)}</p>${m.trainer?'<p>Trainer &middot; '+esc(m.trainer)+'</p>':''}<button id="renew" class="primary" ${pending||m.frozen?'disabled':''}>${m.frozen?'Contact reception to resume':pending?'Renewal requested':'Request renewal'}</button><p id="note" role="status">${pending?'Reception has your request.':'Pay at reception. GCash is accepted there.'}</p></section></div>
+ <section class="training">${calendar()}</section>
+ <section class="history"><div class="tabs">${[['visits','Attendance'],['payments','Payments'],['progress','Progress']].map(([key,label])=>'<button data-tab="'+key+'" aria-pressed="'+(view===key)+'">'+label+'</button>').join('')}</div>${view==='progress'?progress():historyRows()}</section>`
+ attachExtras()
  root.querySelectorAll('[data-tab]').forEach(b=>b.onclick=()=>{view=b.dataset.tab;render()})
  document.querySelector('#renew').onclick=async e=>{
  const uid=user?.uid,mid=member.id;e.target.disabled=true
@@ -43,7 +111,7 @@ function render(){
  }
 }
 function clear(){
- epoch++;listeners.splice(0).forEach(stop=>stop());member=null;visits=[];payments=[];pending=false;view='visits'
+ logs=[];monthOffset=0;epoch++;listeners.splice(0).forEach(stop=>stop());member=null;visits=[];payments=[];pending=false;view='visits'
 }
 function load(u){
  clear();user=u;const active=epoch;exit.hidden=false
@@ -51,12 +119,14 @@ function load(u){
  function fail(){if(active!==epoch)return;clear();root.innerHTML='<section class="entry">Unable to load your membership. Sign out and contact reception.</section>'}
  const listen=(ref,callback)=>listeners.push(api.onSnapshot(ref,s=>{if(active===epoch)callback(s)},fail))
  listen(api.doc(db,'portal',u.uid),link=>{
+ monthOffset=0;logs=[];member=null;visits=[];payments=[];pending=false;root.innerHTML='<div class="skeleton"></div>'
  if(!link.exists()){
  listeners.splice(1).forEach(fn=>fn());member=null;visits=[];payments=[];pending=false
  root.innerHTML=`<section class="entry"><small>LINK YOUR MEMBERSHIP</small><h1>One more step</h1><p>Show this account code to reception so they can verify your identity and connect your membership.</p><code>${esc(u.uid)}</code><p>Keep this screen open. Your card will appear once linked.</p><a href="./index.html">Staff and owner sign-in &rarr;</a></section>`;return}
  const id=link.data().member;listeners.splice(1).forEach(fn=>fn())
  let seen=new Set()
- function done(k){seen.add(k);if(seen.size===4)render()}
+ function done(k){seen.add(k);if(seen.size===5)render()}
+ listen(api.collection(db,'fitness',u.uid,'members',id,'days'),s=>{logs=s.docs.map(d=>({...d.data(),day:d.id})).sort((a,b)=>b.day.localeCompare(a.day));done('fitness')})
  listen(api.doc(db,'members',id),s=>{if(!s.exists())return fail();member={...s.data(),id};done('member')})
  for(let key of ['visits','payments'])listen(api.query(api.collection(db,key),api.where('member','==',id)),s=>{
  let list=s.docs.map(v=>v.data()).sort((a,b)=>b.at-a.at)
@@ -72,7 +142,7 @@ async function start(){
  payments=[{at:Date.now()-23*86400000,amount:1000,plan:'Monthly',method:'Cash'}];render();return
  }
  const [app,a,f]=await Promise.all(['app','auth','firestore'].map(x=>import('https://www.gstatic.com/firebasejs/11.10.0/firebase-'+x+'.js')))
- const project=app.initializeApp(window.lcConfig);api=f;db=f.getFirestore(project);auth=a.getAuth(project)
+ const project=app.initializeApp(window.lcConfig);api=f;db=f.getFirestore(project);auth=a.getAuth(project);window.watchBrand(f,db)
  await a.setPersistence(auth,a.inMemoryPersistence)
  exit.onclick=()=>a.signOut(auth)
  a.onAuthStateChanged(auth,u=>{if(u)load(u);else{clear();user=null;exit.hidden=true;login(a)}})

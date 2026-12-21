@@ -28,3 +28,10 @@ Run node club-test.cjs for the simulated member and kiosk workflows. For local k
 
 ## Kiosk audio
 AI voice uses four prerecorded Kokoro af_heart announcements. Check-in uses a renewal reminder when six or fewer days remain. Member names stay on the display in AI mode. Click the voice button to cycle through AI voice, personalized System voice and Voice off. Preview tests the welcome clip without recording attendance. If autoplay is blocked, click Preview once on this device. The kiosk falls back to system speech on playback failure.
+
+## LC Fitness 2.0
+In Plans, choose Student, Senior, Couple, Guest pass or Free trial. Enter the final per-person rate and duration. Free trials always cost zero and are available at registration. Use separate records for each partner. Verify eligibility at reception. Renew lets staff change the plan immediately and adds the purchased days after remaining validity. No automatic proration or refunds. Record GCash only after payment at reception.
+
+Use Members > Profile > Freeze after checkout. Resume restores unused calendar days including the date of freezing. Edit or register a member to assign a trainer and use a webcam with permission. Owners can change the public welcome message and theme in Branding. Select any attendance bar to view that day's visits.
+
+Tap the QR on the digital membership card to enlarge it. The code contains the ID and works with 2D readers in keyboard mode. Verify the displayed photo. The code is static and can be copied. RFID-only readers cannot read a QR. Members can log daily weight and training minutes in Progress. Logs are scoped to both the linked membership and login. Attendance drives streaks and achievements. The Payments tab downloads a text payment record. No online payment collection.

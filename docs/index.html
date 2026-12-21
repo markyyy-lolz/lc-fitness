@@ -4,10 +4,10 @@
 @media(max-width:1100px){.grid{grid-template-columns:repeat(2,1fr)}.split{grid-template-columns:1fr}main{padding:0 22px 30px}}
 @media(max-width:780px){aside{position:static;width:auto;padding:12px;display:block}#brand{width:78px;margin:0 auto 10px}nav{display:flex;overflow:auto}nav button{flex-direction:column;font-size:11px;padding:9px;gap:5px;margin:0}aside>small,footer{display:none}main{margin:0;padding:0 14px 25px}header{height:54px;font-size:11px}.grid{gap:10px}.grid section{padding:13px}.grid .line{font-size:12px;gap:6px}.number{font-size:24px}h1{font-size:26px}.row{margin:20px 0}.tools{flex-wrap:wrap}article{padding:17px}.due{padding:12px}.line{gap:7px}button{padding:10px}td{padding:12px}i{width:25px;height:25px}}
 .avatar{object-fit:cover}.photoRow{display:flex;gap:14px;align-items:center}.photoRow img{width:78px;height:78px;object-fit:cover;border-radius:14px}.photoRow label{min-width:0;flex:1}.photoRow input{padding:8px;font-size:12px}dialog{max-height:93dvh}dialog .line{flex-wrap:wrap}#access{background:#171719;color:#fff;padding:5px 10px;border-radius:6px;font-size:12px}.login{margin:0 auto;max-width:410px;padding:36px;box-shadow:0 20px 65px #0003}.login small{letter-spacing:1.7px;font-weight:700;color:#be2634}.login a{color:#b9222b;font-weight:600;text-decoration:none}body:has(.login){background:linear-gradient(120deg,#0d0d10 55%,#17171b 55% 62%,#111115 62% 65%,#1d1d20 65%);min-height:100dvh}body:has(.login) aside{display:none}body:has(.login) main{margin:auto;display:grid;place-items:center;min-height:100dvh;padding:28px}#signinLogo{width:148px;display:block;margin:0 auto 32px}.login p{font-size:14px}.login form{gap:20px}.login input{padding:14px}.login button{padding:14px}.login .error:empty{display:none}
-</style><link rel="stylesheet" href="./glass.css?v=14"><link rel="stylesheet" href="./club.css?v=14"><body class="management">
+</style><link rel="stylesheet" href="./glass.css?v=14"><link rel="stylesheet" href="./club.css?v=20"><body class="management">
 <aside><svg id="brand" viewBox="210 295 705 450" aria-label="LC Fitness" role="img" fill="white"><path d="M221 618L514 304L370 557H504L565 618ZM437 534L531 422Q563 384 614 384H902L828 436H617Q593 436 572 461L514 534ZM531 550H845L595 615Z"/><path fill="#c54542" d="M616 623L809 574L642 651Z"/><text x="318" y="720" font-family="Impact,Arial" font-weight="900" font-style="italic" font-size="53" letter-spacing="16" textLength="356" lengthAdjust="spacingAndGlyphs"><tspan fill="#c54542">LC</tspan> FITNESS</text></svg>
 <small>Workspace</small><nav></nav><footer></footer></aside><main>Loading LC Fitness…</main><dialog></dialog><div role="status" id="toast"></div>
-<script src="./client.js"></script><script>
+<script src="./client.js"></script><script src="./brand.js"></script><script>
 document.addEventListener('click',function revealPassword(e){
  const button=e.target.closest('.eye')
  if(!button)return
@@ -24,7 +24,7 @@ const pages=['Dashboard','Members','Attendance','Payments','Plans'], money=n=>'�
 const dateKey=(t=Date.now())=>new Date(t+28800000).toISOString().slice(0,10), shift=(d,n)=>new Date(Date.parse(d)+86400000*n).toISOString().slice(0,10)
 const fmt=(d,options={month:'short',day:'numeric',year:'numeric'})=>new Date(d).toLocaleDateString('en-US',{timeZone:'Asia/Manila',...options})
 const time=t=>new Date(t).toLocaleTimeString('en-US',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit'})
-const today=()=>dateKey(), status=m=>m.end<today()?'Expired':m.end<=shift(today(),6)?'Expiring':'Active'
+const today=()=>dateKey(), status=m=>m.frozen?'Frozen':m.end<today()?'Expired':m.end<=shift(today(),6)?'Expiring':'Active'
 const uid=()=>crypto.randomUUID().slice(0,8).toUpperCase()
 let owner=true
 let page=0, members=[], visits=[], payments=[], plans=[], auth,db,api,account,unsubs=[],timer
@@ -82,7 +82,7 @@ function panel(title,html){
 function profile(m){
  if(!m)return
  const v=visits.filter(v=>v.member===m.id)
- panel('Member profile','<div class="profile">'+person(m)+'<p>'+esc(m.phone||'No phone on file')+'</p><p>'+esc(m.plan)+' · '+status(m)+'<br>Valid through '+fmt(m.end)+'</p><p>'+v.length+' recorded visits</p><div class="line">'+btn('Edit','edit',m.id,'secondary')+btn('Renew','renew',m.id,'primary')+'</div><h3>Portal access</h3><p>'+(m.portal?'Linked to a member login.':'Ask the member to sign up at <a href="./member.html" target="_blank" rel="noopener">Member portal</a>. Verify their identity before linking.')+'</p>'+btn(m.portal?'Unlink account':'Link account','pair',m.id,'secondary')+'<h3>Latest visits</h3>'+v.slice(0,5).map(x=>'<p>'+fmt(x.at)+' · '+time(x.at)+(x.out?' – '+time(x.out):'')+'</p>').join('')+'</div>')
+ panel('Member profile','<div class="profile">'+person(m)+'<p>'+esc(m.phone||'No phone on file')+'</p><p>'+esc(m.plan)+' · '+status(m)+'<br>Valid through '+fmt(m.end)+'</p><p>'+v.length+' recorded visits</p><p>'+esc(m.category||'Standard')+' &middot; '+esc(m.trainer||'No trainer assigned')+'</p>'+(m.frozen?'<p>Paused since '+fmt(m.paused)+' &middot; '+m.remaining+' days saved</p>':'')+'<div class="line">'+btn('Edit','edit',m.id,'secondary')+(m.frozen?'':btn('Renew','renew',m.id,'primary'))+(m.frozen||m.end>=today()?btn(m.frozen?'Resume':'Freeze','pause',m.id,'secondary'):'')+'</div><h3>Portal access</h3><p>'+(m.portal?'Linked to a member login.':'Ask the member to sign up at <a href="./member.html" target="_blank" rel="noopener">Member portal</a>. Verify their identity before linking.')+'</p>'+btn(m.portal?'Unlink account':'Link account','pair',m.id,'secondary')+'<h3>Latest visits</h3>'+v.slice(0,5).map(x=>'<p>'+fmt(x.at)+' · '+time(x.at)+(x.out?' – '+time(x.out):'')+'</p>').join('')+'</div>')
 }
 function alerts(){
  const due=members.filter(m=>status(m)==='Expiring')
@@ -119,7 +119,7 @@ function checkout(v){
 }
 function toolsBar(){
  const count=reviews.length+requests.length+members.filter(m=>status(m)==='Expiring').length
- return '<div class="deskTools">'+btn('☰','collapse','','fold')+btn(localStorage.getItem('lc-skin')==='light'?'Dark':'Light','theme','','skin')+btn('Alerts ('+count+')','alerts','','alerts')+(owner&&!demo?btn('Kiosk access','station','','skin'):'')+'<a href="./member.html">Member portal</a></div>'
+ return '<div class="deskTools">'+btn('☰','collapse','','fold')+btn(localStorage.getItem('lc-skin')==='light'?'Dark':'Light','theme','','skin')+btn('Alerts ('+count+')','alerts','','alerts')+(owner?btn('Branding','brand','','skin'):'')+(owner&&!demo?btn('Kiosk access','station','','skin'):'')+'<a href="./member.html">Member portal</a></div>'
 }
 
 function log(list){return table('Member|Date|In|Out',list.map(v=>[person(find(v.member)),fmt(v.at),time(v.at),v.out?time(v.out):phToday(v)?btn('Check out','checkout',v.id):'No exit']))}
@@ -127,23 +127,23 @@ function overview(){
 const due=members.filter(m=>status(m)==='Expiring').sort((a,b)=>a.end.localeCompare(b.end))
 const counts=Array.from({length:7},(_,i)=>visits.filter(v=>dateKey(v.at)===shift(today(),i-6)).length)
 const revenue=payments.filter(p=>dateKey(p.at).slice(0,7)===today().slice(0,7)).reduce((a,p)=>a+p.amount,0)
-return '<div class="grid">'+[['Active members',members.filter(m=>m.end>=today()).length,'of '+members.length+' members',1],['Check-ins today',counts[6],'Unique visitors',2],['Expiring soon',due.length,'Within 7 days',4],owner?['Collections',money(revenue),'Received this month',3]:['Expired',members.filter(m=>m.end<today()).length,'Awaiting renewal',4]].map(([name,val,sub,n])=>`<section><div class="line"><i>${icon(n)}</i>${name}</div><div class="number">${val}</div><small>${sub}</small></section>`).join('')+`</div>
-<div class="split"><section><article><h2>Gym attendance</h2><small>Last 7 days</small></article><div class="chart">${counts.map((n,i)=>`<div class="bar">${n}<div style="height:${Math.max(2,124*n/Math.max(1,...counts))}px"></div><small>${fmt(shift(today(),i-6),{weekday:'short'})}</small></div>`).join('')}</div></section>
+return '<div class="grid">'+[['Active members',members.filter(m=>!m.frozen&&m.end>=today()).length,'of '+members.length+' members',1],['Check-ins today',counts[6],'All sessions',2],['Expiring soon',due.length,'Within 7 days',4],owner?['Collections',money(revenue),'Received this month',3]:['Expired',members.filter(m=>m.end<today()).length,'Awaiting renewal',4]].map(([name,val,sub,n])=>`<section><div class="line"><i>${icon(n)}</i>${name}</div><div class="number">${val}</div><small>${sub}</small></section>`).join('')+`</div>
+<div class="split"><section><article><h2>Gym attendance</h2><small>Last 7 days</small></article><div class="chart">${counts.map((n,i)=>`<div class="bar" role="button" tabindex="0" data-act="visitsOn" data-id="${shift(today(),i-6)}" title="${fmt(shift(today(),i-6))} &middot; ${n} check-ins">${n}<div style="height:${Math.max(2,124*n/Math.max(1,...counts))}px"></div><small>${fmt(shift(today(),i-6),{weekday:'short'})}</small></div>`).join('')}</div></section>
 <section><article><h2>Upcoming renewals</h2>${btn('View all','due')}</article>${due.slice(0,3).map(m=>`<div class="due">${person(m)}<small>${fmt(m.end,{month:'short',day:'numeric'})}</small>${btn('Renew','renew',m.id)}</div>`).join('')||'<p class="pad">No renewals due this week.</p>'}</section></div>
 <section><article><h2>Recent check-ins</h2>${btn('View all →','nav',2)}</article>${log(visits.slice(0,5))}</section>`
 }
 function finance(){
  const month=payments.filter(p=>dateKey(p.at).slice(0,7)===today().slice(0,7))
- return trend()+'<section style="margin-top:20px"><article><h2>Collections by method</h2><small>This month</small></article>'+table('Method|Transactions|Today|This month',['Cash','GCash','Bank transfer','Card'].map(method=>{
+ return trend()+'<section style="margin-top:20px"><article><h2>Collections by method</h2><small>This month</small></article>'+table('Method|Transactions|Today|This month',['Cash','GCash','Bank transfer','Card','Complimentary'].map(method=>{
  let rows=month.filter(p=>p.method===method),total=a=>money(a.reduce((s,p)=>s+p.amount,0))
  return [method,rows.length,total(rows.filter(p=>dateKey(p.at)===today())),total(rows)]
  }))+'</section>'
 }
 function results(){
 let q=$('#search').value.trim().toLowerCase(),filter=$('#filter')?.value
-let list=members.filter(m=>(m.name+' '+m.id+' '+m.phone+' '+(m.badge||'')).toLowerCase().includes(q)&&(!filter||filter===status(m)))
+let list=members.filter(m=>(m.name+' '+m.id+' '+m.phone+' '+(m.badge||'')+' '+(m.trainer||'')+' '+m.plan).toLowerCase().includes(q)&&(!filter||filter===status(m)))
 let ids=new Set(list.map(m=>m.id))
-$('#results').innerHTML=page===1?table('Member|Phone|Plan|Valid through|Status|Actions',list.map(m=>[person(m),esc(m.phone)||'—',esc(m.plan),fmt(m.end),`<span class="tag ${status(m)==='Expired'?'bad':status(m)==='Expiring'?'warn':''}">${status(m)}</span>`,`<div class="line">${btn('Profile','profile',m.id)}${btn('Renew','renew',m.id)}</div>`])):page===2?log(visits.filter(v=>ids.has(v.member))):table('Member|Date|Plan|Method|Amount',payments.filter(p=>ids.has(p.member)).map(p=>[person(find(p.member)),fmt(p.at),esc(p.plan),esc(p.method),money(p.amount)]))
+$('#results').innerHTML=page===1?table('Member|Phone|Plan|Valid through|Status|Actions',list.map(m=>[person(m),esc(m.phone)||'—',esc(m.plan),fmt(m.end),`<span class="tag ${status(m)==='Expired'?'bad':['Expiring','Frozen'].includes(status(m))?'warn':''}">${status(m)}</span>`,`<div class="line">${btn('Profile','profile',m.id)}${(m.frozen?btn('Resume','pause',m.id):btn('Renew','renew',m.id))}</div>`])):page===2?log(visits.filter(v=>ids.has(v.member))):table('Member|Date|Plan|Method|Amount',payments.filter(p=>ids.has(p.member)).map(p=>[person(find(p.member)),fmt(p.at),esc(p.plan),esc(p.method),money(p.amount)]))
 }
 function render(){
 let q=$('#search')?.value||'',f=$('#filter')?.value||''
@@ -151,11 +151,14 @@ visits.sort((a,b)=>b.at-a.at);payments.sort((a,b)=>b.at-a.at);plans.sort((a,b)=>
 $('nav').innerHTML=pages.map((p,i)=>!owner&&i>=3?'':btn(icon(i)+'<span>'+p+'</span>','nav',i,i===page?'on':'')).join('')
 $('footer').innerHTML=demo?'Local demo<small>Sample records · This device only</small>':esc(account.email)+'<small>'+(owner?'Owner':'Staff')+'</small>'
 main.innerHTML=`${toolsBar()}<header><div class="line">${icon(4)}${fmt(today(),{weekday:'long',month:'short',day:'numeric',year:'numeric'})}</div><div class="line"><a class="switch" href="./kiosk.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5M4 12h16"/></svg> Kiosk</a>${demo?'<span class="tag warn">Local demo</span>':btn('Sign out','logout')}</div></header>
-<div class="row"><div><h1>${page?pages[page]:owner?'Owner dashboard':'Staff dashboard'}</h1><p>${[(new Date(Date.now()+28800000).getUTCHours()<12?'Good morning, ':new Date(Date.now()+28800000).getUTCHours()<18?'Good afternoon, ':'Good evening, ')+esc((account?.email||'Team').split('@')[0])+' · '+inside().length+' in the gym now','Manage member details and renewals.','One visit per day. Check out when leaving.','Recorded membership payments in PHP.','Set prices and durations for future sales.'][page]}</p></div><div class="line">${page===4?btn(icon(5)+'Add plan','plan','','primary'):btn(icon(6)+'Check in','check','','secondary')+btn(icon(5)+'Add member','add','','primary')}</div></div>`
+<div class="row"><div><h1>${page?pages[page]:owner?'Owner dashboard':'Staff dashboard'}</h1><p>${[(new Date(Date.now()+28800000).getUTCHours()<12?'Good morning, ':new Date(Date.now()+28800000).getUTCHours()<18?'Good afternoon, ':'Good evening, ')+esc((account?.email||'Team').split('@')[0])+' · '+inside().length+' in the gym now','Manage member details and renewals.','Each return starts a new visit after 10 seconds.','Recorded membership payments in PHP.','Set prices and durations for future sales.'][page]}</p></div><div class="line">${page===4?btn(icon(5)+'Add plan','plan','','primary'):btn(icon(6)+'Check in','check','','secondary')+btn(icon(5)+'Add member','add','','primary')}</div></div>`
 if(document.body)document.querySelectorAll('nav button').forEach(b=>b.setAttribute('aria-label',b.title))
-if(!page)main.insertAdjacentHTML('beforeend',overview()+(owner?finance():'') )
-else if(page===4)main.insertAdjacentHTML('beforeend','<section>'+table('Plan|Duration|Price|Actions',plans.map(p=>[esc(p.name),p.days+' days',money(p.price),btn('Edit','plan',p.id)]))+'</section>')
-else{main.insertAdjacentHTML('beforeend',`<section><div class="tools"><input type="search" id="search" aria-label="Search members" placeholder="Search by name, ID or phone">${page===1?'<select id="filter" aria-label="Status"><option value="">All statuses</option><option>Active</option><option>Expiring</option><option>Expired</option></select>':''}</div><div id="results"></div></section>`)
+if(!page){
+ main.insertAdjacentHTML('beforeend',overview()+(owner?finance():'') )
+ if(document.body)document.querySelectorAll('[data-act=visitsOn]').forEach(b=>b.onkeydown=e=>{if(['Enter',' '].includes(e.key)){e.preventDefault();b.click()}})
+}
+else if(page===4)main.insertAdjacentHTML('beforeend','<section>'+table('Plan|Type|Duration|Price|Actions',plans.map(p=>[esc(p.name),esc(p.category||'Standard'),p.days+' days',money(p.price),btn('Edit','plan',p.id)]))+'</section>')
+else{main.insertAdjacentHTML('beforeend',`<section><div class="tools"><input type="search" id="search" aria-label="Search members" placeholder="Name, ID, plan or trainer">${page===1?'<select id="filter" aria-label="Status"><option value="">All statuses</option><option>Active</option><option>Expiring</option><option>Expired</option><option>Frozen</option></select>':''}</div><div id="results"></div></section>`)
 $('#search').value=q;$('#search').oninput=results;if($('#filter')){$('#filter').value=f;$('#filter').onchange=results}results()}
 }
 function form(title,fields,submit,action){
@@ -183,7 +186,7 @@ if(group==='visits'){
   const ref=api.doc(db,'visits',data.id)
   const archive=archiveVisit((await tx.get(ref)).data(),data)
   const m=await tx.get(api.doc(db,'members',data.member))
-  check(m.exists()&&m.data().end>=today(),'Membership expired.')
+  check(m.exists()&&!m.data().frozen&&m.data().end>=today(),'Membership expired.')
   if(archive)tx.set(api.doc(db,'visits',archive.id),archive)
   tx.set(ref,{...data,staff:account.uid})
  })
@@ -192,6 +195,10 @@ if(demo){put({members,visits,plans}[group],data);if(receipt)put(payments,receipt
 await api.runTransaction(db,async tx=>{
 let ref=api.doc(db,group,data.id),snap=await tx.get(ref)
 check(old?snap.exists()&&snap.data().revision===old.revision:!snap.exists(),'Record changed or already exists. Refresh and retry.')
+if(group==='members'&&data.frozen&&!old?.frozen){
+ const live=(await tx.get(api.doc(db,'visits',today()+'-'+data.id))).data()
+ check(!live||live.out,'Check this member out first.')
+}
 if(group==='members'&&data.badge&&old?.badge!==data.badge){
  let badge=await tx.get(api.doc(db,'badges',data.badge))
  check(!badge.exists()||badge.data().member===data.id,'This card already belongs to another member.')
@@ -201,48 +208,91 @@ if(group==='members'){
  if(old?.badge&&old.badge!==data.badge)tx.delete(api.doc(db,'badges',old.badge))
  if(data.badge)tx.set(api.doc(db,'badges',data.badge),{member:data.id})
  tx.set(api.doc(db,'cards',data.id),{name:data.name,photo:data.photo||''})
- tx.set(api.doc(db,'validity',data.id),{end:data.end})
+ tx.set(api.doc(db,'validity',data.id),{end:data.end,frozen:!!data.frozen})
  if(receipt&&old)tx.delete(api.doc(db,'renewals',data.id))
 }
 tx.set(ref,{...data,revision:uid(),staff:account.uid})
 })}
 function memberForm(mode,m){
 let edit=mode==='edit',renew=mode==='renew',options=plans.slice()
-if(!edit&&!plans.length)return notify(owner?'Create a plan in Plans first.':'Ask the owner to create a plan first.')
-form(edit?'Edit member':renew?'Renew membership':'Add member',(renew?person(m):field('Full name','name',m?.name)+field('Phone (optional)','phone',m?.phone,'type="tel"')+field('USB HID card (optional)','badge',m?.badge,'autocomplete="off" placeholder="Scan a card here"')+'<div class="photoRow"><img id="preview" alt="Photo" '+(hasPhoto(m)?'src="'+esc(m.photo)+'"':'hidden')+'><label>Member photo<input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label></div>'+(hasPhoto(m)?'<label class="line"><input type="checkbox" style="width:auto" name="remove">Remove photo</label>':''))+(edit?'':`<label>Membership plan<select name="plan">${options.map(p=>`<option value="${esc(p.id)}" ${p.name===m?.plan?'selected':''}>${esc(p.name)} · ${p.days} days · ${money(p.price)}</option>`).join('')}</select></label><label>Payment received via<select name="method"><option>Cash</option><option>GCash</option><option>Bank transfer</option><option>Card</option></select></label><p id="summary"></p>`),edit?'Save changes':'Confirm payment and save',async d=>{
-let data=renew?{...m}:{...m,id:m?.id||'LC-'+uid(),name:d.name.trim(),phone:d.phone.trim()}
+if(renew&&m.frozen)return notify('Resume the membership before renewal.')
+if(renew)options=options.filter(p=>p.category!=='Free trial')
+let captured='',stream
+if(!edit&&!options.length)return notify(owner?'Create a plan in Plans first.':'Ask the owner to create a plan first.')
+form(edit?'Edit member':renew?'Renew membership':'Add member',(renew?person(m):field('Full name','name',m?.name)+field('Trainer (optional)','trainer',m?.trainer,'autocomplete="off"')+field('Phone (optional)','phone',m?.phone,'type="tel"')+field('USB HID card (optional)','badge',m?.badge,'autocomplete="off" placeholder="Scan a card here"')+'<div class="webcam"><video hidden muted playsinline autoplay></video><button type="button" class="secondary" id="camera">Use webcam</button></div><div class="photoRow"><img id="preview" alt="Photo" '+(hasPhoto(m)?'src="'+esc(m.photo)+'"':'hidden')+'><label>Member photo<input type="file" name="picture" accept="image/jpeg,image/png,image/webp"></label></div>'+(hasPhoto(m)?'<label class="line"><input type="checkbox" style="width:auto" name="remove">Remove photo</label>':''))+(edit?'':`<label>Membership plan<select name="plan">${options.map(p=>`<option value="${esc(p.id)}" ${(m?.planId?m.planId===p.id:p.name===m?.plan)?'selected':''}>${esc(p.name)} · ${esc(p.category||'Standard')} · ${p.days} days · ${money(p.price)}</option>`).join('')}</select></label><label>Payment received via<select name="method"><option>Cash</option><option>GCash</option><option>Bank transfer</option><option>Card</option></select></label><p id="summary"></p>`),edit?'Save changes':'Confirm payment and save',async d=>{
+let data=renew?{...m}:{...m,id:m?.id||'LC-'+uid(),name:d.name.trim(),phone:(d.phone||'').trim()}
 check(data.name,'Enter a name.')
 if(!renew){
+ data.trainer=(d.trainer||'').trim()
  data.badge=(d.badge||'').trim().toUpperCase()
  check(!data.badge||(/^[A-Z0-9_-]{4,32}$/.test(data.badge)&&!data.badge.startsWith('LC-')),'Use 4-32 characters. LC- is reserved for member IDs.')
  check(!data.badge||!members.some(u=>u.id!==data.id&&u.badge===data.badge),'This card already belongs to another member.')
- data.photo=d.remove?'':d.picture?.size?await thumbnail(d.picture):m?.photo||''
+ data.photo=d.remove?'':captured?captured:d.picture?.size?await thumbnail(d.picture):m?.photo||''
 }
 let receipt
-if(!edit){let p=options.find(v=>v.id===d.plan);data.plan=p.name;data.end=shift(m&&m.end>=today()?shift(m.end,1):today(),p.days-1)
-receipt={id:crypto.randomUUID(),member:data.id,plan:p.name,planId:p.id,version:p.revision||'demo',amount:p.price,method:d.method,at:Date.now(),staff:account?.uid||'demo'}}
+if(!edit){let p=options.find(v=>v.id===d.plan);check(p,'Choose an available plan.');data.category=p.category||'Standard';data.planId=p.id;data.plan=p.name;data.end=shift(m&&m.end>=today()?shift(m.end,1):today(),p.days-1)
+receipt={id:crypto.randomUUID(),member:data.id,plan:p.name,planId:p.id,version:p.revision||'demo',amount:p.price,method:p.price===0?'Complimentary':d.method,at:Date.now(),staff:account?.uid||'demo'}}
 await write('members',data,m,receipt);return data.name+' · '+data.id+' saved'
 })
 if(!renew){
+ const cam=$('#camera'),video=$('.webcam video')
+ function stop(){stream?.getTracks().forEach(t=>t.stop());stream=null;video.srcObject=null;video.hidden=true;cam.textContent='Use webcam'}
+ modal.onclose=stop
+ cam.onclick=async()=>{
+  const error=modal.querySelector('.error');error.textContent=''
+  try{
+   if(!stream){
+    cam.disabled=true
+    stream=await navigator.mediaDevices.getUserMedia({video:{facingMode:'user'},audio:false})
+    if(!modal.open||!cam.isConnected)return stop()
+    video.srcObject=stream;video.hidden=false;await video.play();cam.textContent='Capture photo';return
+   }
+   const size=Math.min(video.videoWidth,video.videoHeight),canvas=document.createElement('canvas')
+   canvas.width=canvas.height=256
+   canvas.getContext('2d').drawImage(video,(video.videoWidth-size)/2,(video.videoHeight-size)/2,size,size,0,0,256,256)
+   captured=canvas.toDataURL('image/jpeg',.82);$('#preview').src=captured;$('#preview').hidden=false
+   $('input[name=picture]').value='';if($('input[name=remove]'))$('input[name=remove]').checked=false
+   stop()
+  }catch{stop();error.textContent='Camera unavailable. Allow camera access or choose a photo.'}finally{cam.disabled=false}
+ }
  $('input[name=badge]').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();e.target.blur()}}
  $('input[name=picture]').onchange=async e=>{
  let file=e.target.files[0];if(!file)return
- try{let src=await thumbnail(file);$('#preview').src=src;$('#preview').hidden=false;if($('input[name=remove]'))$('input[name=remove]').checked=false}
+ try{let src=await thumbnail(file);captured='';$('#preview').src=src;$('#preview').hidden=false;if($('input[name=remove]'))$('input[name=remove]').checked=false}
  catch(err){e.target.value='';modal.querySelector('.error').textContent=err.message}
  }
 }
-if(!edit){let s=$('select[name=plan]');s.onchange=()=>{let p=options.find(x=>x.id===s.value);$('#summary').textContent='Valid through '+fmt(shift(m&&m.end>=today()?shift(m.end,1):today(),p.days-1))+' · Record '+money(p.price)+' received.'};s.onchange()}
+if(!edit){let s=$('select[name=plan]');s.onchange=()=>{let p=options.find(x=>x.id===s.value)||options[0];$('select[name=method]').disabled=!p.price;$('#summary').textContent='Valid through '+fmt(shift(m&&m.end>=today()?shift(m.end,1):today(),p.days-1))+' · Record '+money(p.price)+' received.'};s.onchange()}
 }
 document.addEventListener('click',e=>{
 let b=e.target.closest('[data-act]');if(!b)return
 let {act,id}=b.dataset
-if(['profile','pair','renew','edit','dismiss','checkout'].includes(act)&&modal.open)modal.close()
+if(['pause','profile','pair','renew','edit','dismiss','checkout'].includes(act)&&modal.open)modal.close()
 if(act==='station'&&owner&&!demo)return form('Kiosk access',field('Device code','uid')+'<p>Only approve the code shown on your gym computer. Keep a copy to revoke access later.</p><label>Access<select name="permission" required><option value="">Choose access</option><option value="enable">Enable</option><option value="disable">Disable</option></select></label>','Apply',async d=>{
  const uid=d.uid.trim(),enabled=d.permission==='enable'
  check(/^[A-Za-z0-9_-]{28}$/.test(uid),'Enter the complete 28-character device code.')
  await api.setDoc(api.doc(db,'kiosks',uid),{enabled})
  return enabled?'Kiosk approved':'Kiosk disabled'
 })
+if(act==='pause'){
+ const m=find(id),resume=m.frozen,days=resume?m.remaining:1+Math.round((Date.parse(m.end)-Date.parse(today()))/86400000)
+ return form(resume?'Resume membership':'Freeze membership',person(m)+'<p>'+(resume?'Restore '+days+' days through '+fmt(shift(today(),days-1))+'?':'Pause check-ins and keep '+days+' days, including today?')+'</p>',resume?'Resume':'Freeze',async()=>{
+  check(days>0,'Cannot freeze an expired plan.')
+  check(resume||!inside().some(v=>v.member===id),'Check this member out first.')
+  const data=resume?{...m,frozen:false,remaining:0,paused:'',end:shift(today(),days-1)}:{...m,frozen:true,remaining:days,paused:today()}
+  await write('members',data,m);return resume?'Membership resumed':'Membership frozen'
+ })
+}
+if(act==='brand'&&owner){
+ const current=window.clubBrand||{}
+ return form('Club appearance',field('Public welcome message','tagline',current.tagline||'','placeholder="Welcome to LC Fitness"')+'<label>Accent<select name="accent">'+['crimson','ocean','violet'].map(k=>'<option '+(current.accent===k?'selected':'')+'>'+k+'</option>').join('')+'</select></label><p>Visible on the dashboard, portal and kiosk. Keep personal details out of this message.</p>','Save appearance',async d=>{
+  check(d.tagline.length<=64,'Use up to 64 characters.')
+  if(demo){localStorage.setItem('lc-brand',JSON.stringify(d));window.applyBrand(d)}
+  else await api.setDoc(api.doc(db,'settings','brand'),d)
+  return 'Appearance updated'
+ })
+}
+if(act==='visitsOn')return panel('Attendance on '+fmt(id),log(visits.filter(v=>dateKey(v.at)===id)))
 if(act==='profile')return profile(find(id))
 if(act==='pair')return pair(find(id))
 if(act==='alerts')return alerts()
@@ -258,12 +308,15 @@ if(act==='close')return modal.close()
 if(act==='logout')return auth.signOut()
 if(act==='nav'||act==='due'){page=act==='due'?1:Number(id);main.innerHTML='';render();if(act==='due'){$('#filter').value='Expiring';results()}return}
 if(act==='plan'){let p=plans.find(x=>x.id===id)
-form(p?'Edit plan':'Add plan',field('Plan name','name',p?.name)+field('Days','days',p?.days||30,'required type="number" min="1" max="3650"')+field('Price (PHP)','price',p?.price,'required type="number" min="0" max="999999" step=".01"'),'Save plan',async d=>{
-check(d.name.trim(),'Enter a plan name.');await write('plans',{id:id||uid(),name:d.name.trim(),days:+d.days,price:+d.price},p);return 'Plan saved'})}
+form(p?'Edit plan':'Add plan',field('Plan name','name',p?.name)+'<label>Type<select name="category">'+['Standard','Student','Senior','Couple','Free trial','Guest pass'].map(k=>'<option '+(k===p?.category?'selected':'')+'>'+k+'</option>').join('')+'</select></label><p>Enter the final price per person after any discount. Free trials cost zero.</p>'+field('Days','days',p?.days||30,'required type="number" min="1" max="3650"')+field('Price (PHP)','price',p?.price,'required type="number" min="0" max="999999" step=".01"'),'Save plan',async d=>{
+check(d.name.trim(),'Enter a plan name.');await write('plans',{id:id||uid(),name:d.name.trim(),category:d.category||'Standard',days:+d.days,price:d.category==='Free trial'?0:+d.price},p);return 'Plan saved'})
+const type=$('select[name=category]'),price=$('input[name=price]')
+type.onchange=()=>{price.readOnly=type.value==='Free trial';if(price.readOnly)price.value='0'};type.onchange()
+}
 else if(act==='check'){
 form('Member check-in',field('Member ID or name','code','','list="choices" required autocomplete="off"')+'<datalist id="choices">'+members.map(m=>`<option value="${esc(m.id)}">${esc(m.name)}</option>`).join('')+'</datalist>','Check in',async d=>{
 let key=d.code.trim().toUpperCase(),list=members.filter(m=>m.id===key||m.badge&&m.badge===key||m.name.toUpperCase()===key)
-check(list.length===1,'Select a unique member ID.');let m=list[0];check(m.end>=today(),'Membership expired on '+fmt(m.end)+'. Renew first.')
+check(list.length===1,'Select a unique member ID.');let m=list[0];check(!m.frozen,'Membership is frozen. Resume before check-in.');check(m.end>=today(),'Membership expired on '+fmt(m.end)+'. Renew first.')
 let v={id:today()+'-'+m.id,member:m.id,at:Date.now()};
 await write('visits',v);return m.name+' checked in at '+time(v.at)})}
 else memberForm(act,find(id))
@@ -272,7 +325,7 @@ async function start(){
 if(demo){owner=location.hash!=='#staff';let data=localStorage.getItem('lc-v1');if(data)({members,visits,payments,plans}=JSON.parse(data));else seed();render();return}
 let base='https://www.gstatic.com/firebasejs/11.10.0/'
 let [app,a,f,cfg]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js'),window.lcConfig])
-let project=app.initializeApp(cfg);auth=a.getAuth(project);api=f;db=f.getFirestore(project)
+let project=app.initializeApp(cfg);auth=a.getAuth(project);api=f;db=f.getFirestore(project);window.watchBrand(f,db)
 await a.setPersistence(auth,a.inMemoryPersistence)
 a.onAuthStateChanged(auth,async user=>{
 unsubs.forEach(fn=>fn());unsubs=[];members=[];visits=[];plans=[];payments=[];requests=[];reviews=[];account=user;page=0;modal.close();$('nav').innerHTML='';$('footer').innerHTML=''

@@ -67,6 +67,19 @@ service cloud.firestore {
       && getAfter(/databases/$(database)/documents/members/$(request.resource.data.member)).data.portal == uid;
     allow delete: if staff();
   }
+  match /settings/brand {
+    allow get: if true;
+    allow create,update: if owner() && request.resource.data.keys().hasOnly(['accent','tagline'])
+      && request.resource.data.accent in ['crimson','ocean','violet']
+      && request.resource.data.tagline is string && request.resource.data.tagline.size() <= 64;
+  }
+  match /fitness/{uid}/members/{member}/days/{day} {
+    allow read,delete: if linked(member) && request.auth.uid == uid;
+    allow create,update: if linked(member) && request.auth.uid == uid && day.matches('[0-9]{4}-[0-9]{2}-[0-9]{2}')
+      && request.resource.data.keys().hasOnly(['kg','minutes'])
+      && request.resource.data.kg is number && request.resource.data.kg >= 0 && request.resource.data.kg <= 700
+      && request.resource.data.minutes is int && request.resource.data.minutes >= 0 && request.resource.data.minutes <= 1440;
+  }
   match /renewals/{member} {
     allow get: if staff() || linked(member);
     allow list,delete: if staff();
@@ -77,7 +90,7 @@ service cloud.firestore {
   }
   match /validity/{member} {
     allow get: if station() || staff();
-    allow create,update: if staff() && request.resource.data.keys().hasOnly(['end'])
+    allow create,update: if staff() && request.resource.data.keys().hasOnly(['end','frozen'])
       && getAfter(/databases/$(database)/documents/members/$(member)).data.end == request.resource.data.end;
   }
   match /review/{id} {
@@ -99,6 +112,7 @@ service cloud.firestore {
     return (station() || staff()) && v.keys().hasOnly(['id','staff','member','at','revision'])
       && v.staff == request.auth.uid && v.member.matches('LC-[A-F0-9]{8}')
       && recent(v.at) && v.id == id && id == visitDay(v.at) + '-' + v.member
+      && !get(/databases/$(database)/documents/members/$(v.member)).data.get('frozen',false)
       && get(/databases/$(database)/documents/members/$(v.member)).data.until > v.at;
   }
   function reentry(id) {

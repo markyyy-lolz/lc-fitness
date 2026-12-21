@@ -101,3 +101,80 @@ body.light:not(:has(.login)){--line:1px solid #2b354c1c;--muted:#565f70;--glass:
  .station footer{flex-wrap:wrap}.station footer span:nth-child(2){display:none}
  .trend article{padding:16px;flex-wrap:wrap}.spark{gap:3px}
 }
+
+/* LC Fitness 2.0 */
+body[data-accent=ocean]{--accent:linear-gradient(115deg,#007a99,#1853cb);--red:#52c7fc}
+body[data-accent=violet]{--accent:linear-gradient(115deg,#9742d9,#5236cc);--red:#cb98ff}
+body.light[data-accent=ocean]{--red:#005674}
+body.light[data-accent=violet]{--red:#6226a9}
+.clubTag{color:var(--red);font-weight:750;overflow-wrap:anywhere;text-align:center;margin:8px auto 16px;font-size:13px}
+.compact aside .clubTag,.clubTag[hidden],.webcam video[hidden]{display:none}
+.webcam video{display:block;border-radius:16px;width:min(100%,270px);aspect-ratio:1;object-fit:cover;margin:auto auto 12px;transform:scaleX(-1)}
+.webcam button{width:100%;justify-content:center}
+.management dialog form{max-height:none}
+.management dialog{max-height:93dvh;overflow:auto;overscroll-behavior:contain}
+.management .drawer{max-height:100dvh}
+.management .profile .line,.management .row>.line{flex-wrap:wrap}
+.management .grid section{position:relative;overflow:hidden}
+.management .grid section:after{content:'';position:absolute;right:-24px;top:-55px;width:135px;height:135px;background:radial-gradient(closest-side,var(--red),transparent);opacity:.16;pointer-events:none}
+.management .bar{border-radius:10px;transition:background .2s}
+.management .bar:is(:hover,:focus){background:#8882;outline:1px solid var(--red)}
+.management .bar:is(:hover,:focus)>div,.management nav .on,.earned:before{background:var(--accent)}
+.management .grid section:hover,.portal .digital:hover{border-color:#ffffff49}
+.portal #qr{width:104px;flex:none;margin-left:auto;padding:0;border:0;overflow:hidden;background:white;border-radius:10px;cursor:zoom-in}
+.portal #qr svg,.portal #fullPass svg{display:block;width:100%;height:auto}
+#fullPass{width:min(90vw,410px);border-radius:24px;padding:23px;text-align:center;cursor:zoom-out}
+#fullPass h2{margin:18px 0 0}
+.portal .training{display:grid;grid-template-columns:1.2fr 1fr;gap:36px;align-items:center;margin-top:20px}
+.week{display:grid;grid-template-columns:repeat(7,1fr);text-align:center;gap:6px;margin:18px 0}
+.week span,.week small{display:grid;place-items:center;border-radius:9px;min-height:32px;font-variant-numeric:tabular-nums}
+.week span:not(:empty){background:#82869713}
+.week span.trained{background:var(--accent);font-weight:800;color:white}
+.week .current{outline:2px solid var(--red);outline-offset:1px}
+.portal .calendar p{font-size:12px}
+.portal .milestones{padding:22px;border-radius:20px;background:linear-gradient(130deg,#ffffff0c,#8488bc12);border:var(--line)}
+.milestones h2{font-size:clamp(32px,4vw,46px);letter-spacing:-1.6px;margin:4px 0}
+.badges,.metric{display:flex;flex-wrap:wrap;gap:10px;margin-top:20px}
+.badges span{padding:8px 11px;border:var(--line);color:var(--muted);font-weight:700;font-size:12px;border-radius:10px}
+.badges .earned{background:#41dc9717;color:#71e6b6;border-color:#41dc9744}
+.light .badges .earned{color:#136041}
+.metric>div{flex:1;padding:18px;border:var(--line);border-radius:16px}
+.portal #fitness{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:12px;margin:22px 0;align-items:end}
+.portal #fitness input,.portal #fitness label{min-width:0}
+#fitness button{grid-column:1/-1}
+#logNote{padding-bottom:16px}
+.portal .tabs{gap:5px;flex-wrap:wrap}
+.portal .item{overflow-wrap:anywhere}
+.portal .digital .identity>div{min-width:0}
+.portal .digital .item{align-items:flex-start}
+.digital .item small{display:block}
+.portal .history .item{flex-wrap:wrap}
+.portal button:disabled{opacity:.55}
+.portal .history [data-receipt]{font-size:12px}
+@media(prefers-reduced-motion:no-preference){
+ @keyframes glassIn{from{opacity:0;transform:translateY(9px) scale(.99)}to{opacity:1;transform:none}}
+ @keyframes passIn{from{opacity:.1;transform:translateY(22px) scale(.91);filter:blur(8px)}to{opacity:1;transform:none;filter:none}}
+ .portal section,dialog[open],.management .grid section,.gate{animation:glassIn .34s cubic-bezier(.2,.65,.3,1) both}
+ .management .grid section:nth-child(2){animation-delay:.04s}
+ .management .grid section:nth-child(3){animation-delay:.08s}
+ .management .grid section:nth-child(4){animation-delay:.12s}
+ .station #pass:not([hidden]) article{animation:passIn .45s cubic-bezier(.15,.78,.28,1) both}
+}
+@media(max-width:720px){
+ .portal .training{grid-template-columns:1fr;gap:18px}
+ .portal .week{gap:5px}
+ .portal #qr{width:87px}
+ .portal .identity{flex-wrap:wrap}
+ .portal .identity>div{flex:1}
+ .portal .identity h2{font-size:18px}
+ .portal .identity img{width:44px}
+ .portal .tabs button{font-size:12px;padding:10px 8px;flex:1;justify-content:center}
+ .portal #fitness{grid-template-columns:1fr 1fr}
+ #fitness label:first-child{grid-column:1/-1}
+ .portal .metric>div{padding:11px}
+ .portal .metric h2{font-size:20px}
+ .management .row{flex-wrap:wrap;gap:12px}
+ .management dialog{padding:18px}
+ .management .tools{flex-wrap:wrap}
+ .management .tools input{min-width:0}
+}
