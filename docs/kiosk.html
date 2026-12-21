@@ -4,12 +4,21 @@
 <style>
 *{box-sizing:border-box}body{margin:0;color:#fafafa;background:radial-gradient(ellipse at 12% 110%,#441416,transparent 45%),linear-gradient(120deg,#111113 66%,#18181b 66% 72%,#111113 72% 75%,#18181b 75% 81%,#111113 81%);font:17px 'Segoe UI',Arial,sans-serif;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}header,footer{display:flex;align-items:center;justify-content:space-between;padding:22px 5vw;gap:15px;color:#c8c8cf;font-size:15px}#brand{width:clamp(95px,10vw,150px)}time{font-size:clamp(20px,2.4vw,36px);color:white;font-weight:600;display:block}header div{text-align:right}main{align-self:center;justify-self:center;text-align:center;width:min(92vw,590px);padding:20px 0}small{color:#ff7477;font-weight:bold;text-transform:uppercase;letter-spacing:3px}h1{font-size:clamp(39px,5vw,64px);margin:12px 0;letter-spacing:-2px;line-height:1.08}p{color:#c4c4ca;margin:0 0 28px;line-height:1.55}form{display:grid;gap:14px}input,button{font:inherit;color:white;border-radius:14px;padding:19px;background:#222226;border:1px solid #525258;min-width:0}input:focus{outline:2px solid #fa6467}#code{text-align:center;letter-spacing:3px;font-size:clamp(22px,3vw,32px);text-transform:uppercase;font-weight:600}button{background:#d52c34;font-weight:700;font-size:21px;border:0;cursor:pointer}button:disabled{opacity:.55}output{display:block;font-size:21px;min-height:65px;padding:18px 0;color:#ff9898}output.ok{color:#74edb7}footer{border-top:1px solid #ffffff18}footer span:first-child::before{content:'';display:inline-block;border-radius:50%;width:9px;height:9px;background:#e04a50;margin-right:8px}footer span.ready::before{background:#61d7a1}
 #pass{position:fixed;inset:0;display:grid;place-items:center;background:radial-gradient(ellipse at top,#20342e,#0b0b0d 72%);padding:18px;pointer-events:none;z-index:2}#pass[hidden],#face[hidden],#initials[hidden]{display:none}#pass article{text-align:center;width:min(620px,95vw)}#pass small{color:#89efbc}#face,#initials{width:min(34vh,275px,60vw);aspect-ratio:1;object-fit:cover;border-radius:24px;box-shadow:0 0 0 4px #68d8a0,0 10px 65px #08140c;margin:0 auto 4vh;display:grid;place-items:center;background:#202626;font-weight:700;font-size:10vh}#pass h2{font-size:clamp(30px,6vh,58px);margin:12px 0;overflow-wrap:anywhere;line-height:1.1}#number{font:600 clamp(18px,3vh,30px) Consolas,monospace;letter-spacing:3px}#stamp{margin:14px 0 0;color:#c1ccc7}#pass article:after{content:'';display:block;height:4px;margin:4vh auto 0;border-radius:4px;background:#73e8ac;animation:reset 5s linear forwards}@keyframes reset{to{transform:scaleX(0)}} 
-</style>
+</style><link rel="stylesheet" href="./glass.css?v=13"><body class="station">
 <header><svg id="brand" viewBox="210 295 705 450" aria-label="LC Fitness" role="img" fill="white"><path d="M221 618L514 304L370 557H504L565 618ZM437 534L531 422Q563 384 614 384H902L828 436H617Q593 436 572 461L514 534ZM531 550H845L595 615Z"/><path fill="#c54542" d="M616 623L809 574L642 651Z"/><text x="318" y="720" font-family="Impact,Arial" font-weight="900" font-style="italic" font-size="53" letter-spacing="16" textLength="356" lengthAdjust="spacingAndGlyphs"><tspan fill="#c54542">LC</tspan> FITNESS</text></svg><div><time></time><span id="date"></span></div></header>
-<main><small>LC Fitness</small><h1>Connecting…</h1><p></p><form></form><output role="status" aria-live="polite"></output></main>
+<main><div class="art" aria-hidden="true"><img src="./pass.svg" class="passArt" alt=""></div><div class="gate"><small>Check-in station</small><h1>Connecting…</h1><p></p><form></form><output role="status" aria-live="polite"></output><a class="return" href="./index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Staff &amp; owner dashboard</a></div></main>
 <div id="pass" hidden role="status" aria-live="polite"><article><img id="face" hidden alt="Member portrait"><div id="initials"></div><small>Check-in confirmed</small><h2 id="who"></h2><div id="number"></div><p id="stamp"></p></article></div>
 <footer><span id="status">Starting kiosk</span><span>Need help? Ask the front desk.</span></footer>
 <script src="./client.js"></script><script>
+document.addEventListener('click',function revealPassword(e){
+ const button=e.target.closest('.eye')
+ if(!button)return
+ const input=button.previousElementSibling,show=input.type==='password'
+ input.type=show?'text':'password'
+ button.setAttribute('aria-pressed',String(show))
+ button.setAttribute('aria-label',show?'Hide password':'Show password')
+})
+
 const $=s=>document.querySelector(s),form=$('form'),out=$('output'),demo=location.protocol==='file:'
 const day=t=>new Date(t+28800000).toISOString().slice(0,10)
 const clock=()=>{let d=new Date(),zone={timeZone:'Asia/Manila'}
@@ -44,8 +53,8 @@ function ready(save){
  $('h1').textContent='Member check-in'
  $('p').textContent=demo?'Try LC-1001 for a sample check-in.':'Tap or scan your card, or type your membership ID.'
  $('#status').textContent=demo?'Demo • No live records':'Kiosk ready'
- $('#status').className='ready'
- form.innerHTML='<input id="code" aria-label="Member ID" placeholder="LC-XXXXXXXX" autocomplete="off" spellcheck="false" maxlength="32" required><button>Check in →</button>'
+ $('#status').className='ready';$('.return').hidden=true
+ form.innerHTML='<input id="code" aria-label="Member ID" placeholder="LC-XXXXXXXX" autocomplete="off" spellcheck="false" maxlength="32" required><button>Check in <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>'
  const input=$('#code')
  input.focus()
  document.addEventListener('click',()=>input.focus())
@@ -71,7 +80,7 @@ input.oninput=()=>{
  clearTimeout(scanTimer);resetPass();burst=previous=0
  let id=raw.startsWith('LC-')?normalize(raw):/^[A-Z0-9_-]{4,32}$/.test(raw)?raw:null
  if(demo&&raw==='1001')id='LC-1001'
- clearTimeout(timer);input.value='';busy=true;input.disabled=true;$('button').disabled=true
+ clearTimeout(timer);input.value='';busy=true;input.disabled=true;$('button:not(.eye)').disabled=true
  try{
  if(!id)throw Error('Check your ID and try again.')
  if(!demo&&!navigator.onLine)throw Error('Offline. Please see the front desk.')
@@ -79,7 +88,7 @@ input.oninput=()=>{
  let info=await save(id,t);if(!document.hidden)showPass(info,t)
  message('✓ Checked in. Enjoy your workout!',true)
  }catch(err){message(err.code?'Check-in unavailable. Please see the front desk.':err.message)}
- finally{busy=false;input.disabled=false;$('button').disabled=false;input.focus();timer=setTimeout(()=>{resetPass();message('')},5000)}
+ finally{busy=false;input.disabled=false;$('button:not(.eye)').disabled=false;input.focus();timer=setTimeout(()=>{resetPass();message('')},5000)}
  }
 }
 async function boot(){
@@ -89,12 +98,12 @@ async function boot(){
  let project=app.initializeApp(window.lcConfig),auth=a.getAuth(project),db=f.getFirestore(project)
  await a.setPersistence(auth,a.inMemoryPersistence)
  $('#status').textContent='Kiosk locked';$('h1').textContent='Start kiosk'
- $('p').textContent='Sign in with the dedicated check-in account.'
- form.innerHTML='<input type="email" aria-label="Kiosk email" placeholder="Kiosk email" required autocomplete="off"><input type="password" aria-label="Password" placeholder="Password" required autocomplete="off"><button>Start check-in</button>'
+ $('p').textContent='Use your dedicated kiosk account to start scanning.'
+ form.innerHTML='<div><label for="email">Kiosk email</label><div class="slot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 5h18v14H3zM3 6l9 7 9-7"/></svg><input id="email" name="email" type="email" required autocomplete="off" placeholder="name@example.com"></div></div><div><label for="secret">Password</label><div class="slot"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M5 10h14v11H5zM8 10V7a4 4 0 0 1 8 0v3M12 14v3"/></svg><input id="secret" name="password" required type="password" autocomplete="off" placeholder="Enter your password"><button type="button" class="eye" aria-pressed="false" aria-label="Show password"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M2 12Q12 -3 22 12Q12 27 2 12ZM15 12a3 3 0 1 1-6 0 3 3 0 0 1 6 0"/></svg></button></div></div><button type="submit">Start check-in <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M4 12h16M14 6l6 6-6 6"/></svg></button>'
  form.onsubmit=async e=>{
- e.preventDefault();$('button').disabled=true;message('Connecting…')
+ e.preventDefault();$('button:not(.eye)').disabled=true;message('Connecting…')
  try{
- let {user}=await a.signInWithEmailAndPassword(auth,$('input').value.trim(),$('input[type=password]').value)
+ let {user}=await a.signInWithEmailAndPassword(auth,$('input').value.trim(),$('#secret').value)
  const role=await f.getDocFromServer(f.doc(db,'kiosks',user.uid))
  if(role.data()?.enabled!==true)throw Error()
  message('')
@@ -115,7 +124,7 @@ async function boot(){
  }catch{}
  return {id:member,name:'Welcome',photo:''}
  })
- }catch{await a.signOut(auth);$('input[type=password]').value='';message('Check kiosk credentials and access.');$('button').disabled=false}
+ }catch{await a.signOut(auth);$('#secret').value='';message('Check your kiosk login. Staff and owners sign in on the dashboard.');$('button:not(.eye)').disabled=false}
  }
 }
 boot().catch(()=>message('Unable to connect. Check your internet connection and restart.'))

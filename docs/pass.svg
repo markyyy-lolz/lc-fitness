@@ -1,0 +1,26 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 720 450">
+<defs>
+<linearGradient id="face" x2=".75" y2="1"><stop stop-color="#595960"/><stop offset=".23" stop-color="#28282d"/><stop offset=".6" stop-color="#101115"/><stop offset=".84" stop-color="#191a1f"/><stop offset="1" stop-color="#0d0e13"/></linearGradient>
+<linearGradient id="edge" x2="1" y2="1"><stop stop-color="#eee"/><stop offset=".22" stop-color="#444"/><stop offset=".45" stop-color="#f3aaa1"/><stop offset=".6" stop-color="#242124"/><stop offset="1" stop-color="#fff9"/></linearGradient>
+<linearGradient id="silver" x2=".65" y2="1"><stop stop-color="#aaaab6"/><stop offset=".37" stop-color="#fff"/><stop offset=".65" stop-color="#dddde5"/><stop offset="1" stop-color="#98989f"/></linearGradient>
+<linearGradient id="red" x2=".7" y2=".72"><stop stop-color="#540512"/><stop offset=".48" stop-color="#ee132b"/><stop offset=".74" stop-color="#ff5e58"/><stop offset="1" stop-color="#880518"/></linearGradient>
+<pattern id="mesh" width="7" height="7" patternUnits="userSpaceOnUse"><circle cx="2" cy="2" r="1.1" fill="#ddd" opacity=".10"/></pattern>
+<clipPath id="clip"><rect x="1" y="1" width="718" height="448" rx="42"/></clipPath>
+</defs>
+<g clip-path="url(#clip)">
+<rect width="720" height="450" fill="url(#face)"/>
+<path d="M360 450 716 -20H900V510Z" fill="url(#mesh)"/>
+<path d="M714 110 416 488H531L792 170Z" fill="#490b16"/>
+<path d="M758 0 380 490H442L761 83Z" fill="url(#red)"/>
+<path d="M770 140 482 500H602L778 264Z" fill="url(#red)"/>
+<path d="M733 206 507 485M703 4 355 450" stroke="#ff5566" opacity=".73" stroke-width="1.5"/>
+<g transform="translate(-19 2) scale(.475)" fill="url(#silver)">
+<path d="M221 618L514 304L370 557H504L565 618ZM437 534L531 422Q563 384 614 384H902L828 436H617Q593 436 572 461L514 534ZM531 550H845L595 615Z"/><path fill="#fa3744" d="M616 623L809 574L642 651Z"/>
+</g>
+<text x="53" y="73" fill="white" font-family="Arial,sans-serif" font-size="25" font-weight="900" font-style="italic" letter-spacing="5"><tspan fill="#ff4c57">LC</tspan> FITNESS</text>
+<g fill="none" stroke="url(#silver)" stroke-width="5.2" stroke-linecap="round" transform="translate(611 66)">
+<path d="M0 -9Q6 0 0 9M10 -14Q20 0 10 14M20 -20Q35 0 20 20M31 -26Q50 0 31 26"/></g>
+<text x="53" y="397" fill="#eeeef3" font-family="Arial,sans-serif" font-size="18" font-weight="700" letter-spacing="6">MEMBER ACCESS</text>
+<path d="M-80 0H350L130 450H-80Z" fill="#fff" opacity=".023"/>
+</g>
+<rect x="1.5" y="1.5" width="717" height="447" fill="none" stroke="url(#edge)" stroke-width="2.5" rx="42"/></svg>

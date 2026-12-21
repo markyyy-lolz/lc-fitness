@@ -1,4 +1,4 @@
-# LC Fitness • v1.2
+# LC Fitness • v1.3
 GitHub Pages serves docs on main. [Staff dashboard](https://markyyy-lolz.github.io/lc-fitness/) · [Check-in kiosk](https://markyyy-lolz.github.io/lc-fitness/kiosk.html)
 
 ## Windows
