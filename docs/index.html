@@ -6,7 +6,7 @@
 </style>
 <aside><svg id="brand" viewBox="210 295 705 450" aria-label="LC Fitness" role="img" fill="white"><path d="M221 618L514 304L370 557H504L565 618ZM437 534L531 422Q563 384 614 384H902L828 436H617Q593 436 572 461L514 534ZM531 550H845L595 615Z"/><path fill="#c54542" d="M616 623L809 574L642 651Z"/><text x="318" y="720" font-family="Impact,Arial" font-weight="900" font-style="italic" font-size="53" letter-spacing="16" textLength="356" lengthAdjust="spacingAndGlyphs"><tspan fill="#c54542">LC</tspan> FITNESS</text></svg>
 <small>Workspace</small><nav></nav><footer></footer></aside><main>Loading LC Fitness…</main><dialog></dialog><div role="status" id="toast"></div>
-<script>
+<script src="./client.js"></script><script>
 const $=q=>document.querySelector(q), main=$('main'), modal=$('dialog'), esc=s=>String(s??'').replace(/[&<>"']/g,c=>'&#'+c.charCodeAt(0)+';')
 const paths=['M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z','M16 21v-2a5 5 0 0 0-5-5H7a5 5 0 0 0-5 5v2M9 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8M16 3q7 4 0 7M18 14q5 1 4 7','M14 3h7v18h-7M3 12h13M10 6l6 6-6 6','M2 5h20v14H2zM2 10h20M6 15h3','M3 6h18v15H3zM7 3v6M17 3v6M3 11h18M8 16h3','M12 4v16M4 12h16','M3 9V4h5M16 4h5v5M3 15v5h5M16 20h5v-5M4 12h16']
 const icon=n=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round" stroke-linecap="round"><path d="${paths[n]}"/></svg>`
@@ -77,7 +77,7 @@ await api.runTransaction(db,async tx=>{
 let ref=api.doc(db,group,data.id),snap=await tx.get(ref)
 check(old?snap.exists()&&snap.data().revision===old.revision:!snap.exists(),'Record changed or already exists. Refresh and retry.')
 if(group==='visits'){let m=await tx.get(api.doc(db,'members',data.member));check(m.exists()&&m.data().end>=today(),'Membership expired.')}
-if(receipt){let p=await tx.get(api.doc(db,'plans',receipt.planId));check(p.exists()&&p.data().revision===receipt.version,'Plan changed. Reopen this form.');tx.set(api.doc(db,'payments',receipt.id),receipt)}
+if(group==='members')data.until=Date.parse(data.end+'T00:00:00+08:00')+86400000; if(receipt){let p=await tx.get(api.doc(db,'plans',receipt.planId));check(p.exists()&&p.data().revision===receipt.version,'Plan changed. Reopen this form.');tx.set(api.doc(db,'payments',receipt.id),receipt)}
 tx.set(ref,{...data,revision:uid(),staff:account.uid})
 })}
 function memberForm(mode,m){
@@ -113,9 +113,9 @@ else memberForm(act,find(id))
 async function start(){
 if(demo){let data=localStorage.getItem('lc-v1');if(data)({members,visits,payments,plans}=JSON.parse(data));else seed();render();return}
 let base='https://www.gstatic.com/firebasejs/11.10.0/'
-let [app,a,f,cfg]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js'),fetch('/__/firebase/init.json').then(r=>r.json())])
+let [app,a,f,cfg]=await Promise.all([import(base+'firebase-app.js'),import(base+'firebase-auth.js'),import(base+'firebase-firestore.js'),window.lcConfig])
 let project=app.initializeApp(cfg);auth=a.getAuth(project);api=f;db=f.getFirestore(project)
-await a.setPersistence(auth,a.browserSessionPersistence)
+await a.setPersistence(auth,a.inMemoryPersistence)
 a.onAuthStateChanged(auth,async user=>{
 unsubs.forEach(fn=>fn());unsubs=[];members=[];visits=[];plans=[];payments=[];account=user;page=0;modal.close();$('nav').innerHTML='';$('footer').innerHTML=''
 if(!user){main.innerHTML='<section class="login"><form><h1>Staff sign in</h1>'+field('Email','email','','required type="email"')+field('Password','password','','required type="password" autocomplete="current-password"')+'<span class="error"></span><button class="primary">Sign in</button></form></section>'
@@ -135,6 +135,7 @@ loaded.add(group);if(loaded.size===4)render()
 }
 })
 }
-start().catch(()=>main.textContent='Unable to load LC Fitness. Check Firebase Hosting setup and your connection.')
+start().catch(()=>main.textContent='Unable to load LC Fitness. Check Firebase setup and your connection.')
 let last=today();setInterval(()=>{if(today()!==last){last=today();if($('nav button'))render()}},30000)
 </script></html>
+

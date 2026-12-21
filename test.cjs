@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm')
-const source=fs.readFileSync('public/index.html','utf8').split('<script>')[1].split('</script>')[0]
+const source=fs.readFileSync('docs/index.html','utf8').split('<script>')[1].split('</script>')[0]
 let els={},click,store,fields
 function el(s){return els[s]??={value:'',innerHTML:'',insertAdjacentHTML(_,html){this.innerHTML+=html},showModal(){},close(){},querySelector:el}}
 const c=vm.createContext({document:{querySelector:el,addEventListener(_,f){click=f}},location:{protocol:'file:'},localStorage:{getItem(){return store},setItem(_,v){store=v}},crypto,clearTimeout,setTimeout(){},setInterval(){},FormData:class {constructor(){return Object.entries(fields)}}})
@@ -26,3 +26,4 @@ assert.equal(run("dateKey(Date.parse('2026-12-20T16:00Z'))"),'2026-12-21')
 assert.match(run('person(members[0])'),/&#60;X&#62;/)
 console.log('Passed demo dashboard, navigation, plan, signup, payment, renewal, check-in, duplicate, expiry, dates and escaping.')
 })()
+

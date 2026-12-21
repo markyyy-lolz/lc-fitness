@@ -1,20 +1,17 @@
-# LC Fitness
+# LC Fitness • v1.1
+GitHub Pages serves docs on main. [Staff dashboard](https://markyyy-lolz.github.io/lc-fitness/) · [Check-in kiosk](https://markyyy-lolz.github.io/lc-fitness/kiosk.html)
 
-Extract the entire ZIP. Open LCFitness.exe on Windows 10/11 or open public/index.html directly in a modern browser. The unsigned Windows launcher uses Edge, Chrome or Brave in app mode and falls back to the default browser. Rebuild using build.cmd on 64-bit Windows with .NET Framework 4.x.
+## Windows
+Extract the ZIP first. Run LCFitness.exe for the staff window or LCFitness-Kiosk.exe for full-screen check-in. Both default to GitHub Pages. Press Alt+F4 to close the kiosk and clear its in-memory login. Run Kiosk-Demo.cmd for local testing with LC-1001. The demo is separate from the dashboard. Open docs/index.html locally for fictional dashboard data. Use only test information in local files.
 
-## Demo
-Local files and localhost use fictional records saved in browser storage. Use test information only. Demo changes never upload. Prices and durations are examples. Dates use Philippine time, with the last day included. An early renewal starts the day after current validity ends. An expired pass restarts today. Every sale records the full price as already received. No money is processed. Search by ID or name to check in once a day.
+The unsigned launcher uses Edge, Chrome or Brave with a separate kiosk browser profile. It does not lock the Windows desktop or restrict other Windows shortcuts. Use a dedicated Windows account and supervised station. A USB scanner should enter the membership ID and send Enter. Manual ID entry also works. The display clears after each check-in. A second visit on the same Philippine calendar day is rejected.
 
-## Live setup for LC Fitness (lc-fitness-44384)
+## First setup
+1. In Firebase Authentication for lc-fitness-44384 create two distinct email/password users. Never commit credentials. Copy each UID from the Users list.
+2. Create a Firestore document staff/STAFF_UID and a separate kiosks/KIOSK_UID. Replace each placeholder with the actual UID. Give each document a boolean field enabled set to true. Never give the kiosk UID a staff document. To revoke access set enabled to false.
+3. Check that the published database rules match firestore.rules. If needed use firebase deploy --only firestore:rules --project lc-fitness-44384. Firebase web settings in docs/client.js identify the project. Rules control data access.
+4. Sign into the dashboard and add real plans. Create a test member before launch. Confirm a valid check-in, duplicate rejection, expiration rejection and that a kiosk login cannot read the dashboard. Keep the PC clock synced. Kiosk IDs require LC- plus eight hexadecimal characters. Renew or edit older records once to populate the until field.
+5. The kiosk only submits visits. Its generic error can mean an invalid ID, expiration, duplicate, clock mismatch or denied access. Check attendance before retrying a delayed submission. Keep the station online.
 
-1. Open https://console.firebase.google.com/project/lc-fitness-44384/authentication/users and check that Email/Password is enabled. Create the first staff user and copy their UID.
-2. In the default Singapore Firestore database, create a document under staff with the UID as document ID and a field enabled (boolean true). Delete the document to revoke access. Only use trusted staff accounts. All approved staff can read the entire gym and edit member records and plan prices.
-3. Install Node.js LTS. Run Deploy-LC-Fitness.cmd once and sign in with the project owner account. This publishes the included rules and website, replacing any existing Firebase Hosting content and Firestore rules in lc-fitness-44384. The script sets project.txt to the live project on success.
-4. Visit https://lc-fitness-44384.web.app after deployment. Hosting provides the client configuration at /__/firebase/init.json. Use Firebase Hosting, even when storing source on GitHub. Replace DEMO in project.txt with just the Firebase project ID to launch the live site on Windows. Keep DEMO for local testing.
-5. Add the real plans before registering anyone. Test with a dummy member on two devices and verify that a non-staff account cannot load the dashboard. Verify rules and backups before entering personal information. No demo data is seeded in Firestore.
-
-## Limitations
-Internet required for live use. Designed for one small gym. Live lists load full collections. The client checks dates using device time. Rules restrict access to staff and prevent editing payment and visit history through the app. Trusted staff clients determine check-in eligibility and membership dates. This is not an audited accounting system. No card details should be entered.
-
-## Development
-Run node test.cjs with Node 22+ to exercise the demo using a mock document. For source control use a private repository. Source: https://github.com/markyyy-lolz/lc-fitness
+## Maintenance
+Run build.cmd on x64 Windows with .NET Framework 4.x to rebuild both launchers. Run node test.cjs and node kiosk-test.cjs with Node 22+. These use simulated browser elements. The staff app loads full collections and assumes trusted operators. Payment entries record money already received. No money is transferred.

@@ -20,7 +20,25 @@ service cloud.firestore {
       && request.resource.data.days is int && request.resource.data.days > 0
       && request.resource.data.price is number && request.resource.data.price >= 0;
   }
+  match /kiosks/{uid} {
+    allow get: if request.auth != null && request.auth.uid == uid;
+  }
+  function two(n) { return n < 10 ? '0' + string(n) : string(n); }
+  function kioskVisit(id) {
+    let v = request.resource.data;
+    let local = request.time + duration.value(8, 'h');
+    let date = string(local.year()) + '-' + two(local.month()) + '-' + two(local.day());
+    return request.auth != null
+      && get(/databases/$(database)/documents/kiosks/$(request.auth.uid)).data.enabled == true
+      && v.keys().hasOnly(['id','staff','member','at'])
+      && v.staff == request.auth.uid && v.member.matches('LC-[A-F0-9]{8}')
+      && v.id == id && id == date + '-' + v.member
+      && v.at is int && v.at >= request.time.toMillis() - 120000
+      && v.at <= request.time.toMillis() + 120000
+      && get(/databases/$(database)/documents/members/$(v.member)).data.until > request.time.toMillis();
+  }
   match /visits/{id} {
+    allow create: if kioskVisit(id);
     allow read: if staff();
     allow create: if signed() && request.resource.data.id == id
       && request.resource.data.at is int
@@ -35,4 +53,5 @@ service cloud.firestore {
   }
  }
 }
+
 

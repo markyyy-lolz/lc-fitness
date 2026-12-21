@@ -1,0 +1,76 @@
+<!doctype html>
+<html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>LC Fitness • Check-in</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:#fafafa;background:radial-gradient(ellipse at 12% 110%,#441416,transparent 45%),linear-gradient(120deg,#111113 66%,#18181b 66% 72%,#111113 72% 75%,#18181b 75% 81%,#111113 81%);font:17px 'Segoe UI',Arial,sans-serif;min-height:100dvh;display:grid;grid-template-rows:auto 1fr auto}header,footer{display:flex;align-items:center;justify-content:space-between;padding:22px 5vw;gap:15px;color:#c8c8cf;font-size:15px}#brand{width:clamp(95px,10vw,150px)}time{font-size:clamp(20px,2.4vw,36px);color:white;font-weight:600;display:block}header div{text-align:right}main{align-self:center;justify-self:center;text-align:center;width:min(92vw,590px);padding:20px 0}small{color:#ff7477;font-weight:bold;text-transform:uppercase;letter-spacing:3px}h1{font-size:clamp(39px,5vw,64px);margin:12px 0;letter-spacing:-2px;line-height:1.08}p{color:#c4c4ca;margin:0 0 28px;line-height:1.55}form{display:grid;gap:14px}input,button{font:inherit;color:white;border-radius:14px;padding:19px;background:#222226;border:1px solid #525258;min-width:0}input:focus{outline:2px solid #fa6467}#code{text-align:center;letter-spacing:3px;font-size:clamp(22px,3vw,32px);text-transform:uppercase;font-weight:600}button{background:#d52c34;font-weight:700;font-size:21px;border:0;cursor:pointer}button:disabled{opacity:.55}output{display:block;font-size:21px;min-height:65px;padding:18px 0;color:#ff9898}output.ok{color:#74edb7}footer{border-top:1px solid #ffffff18}footer span:first-child::before{content:'';display:inline-block;border-radius:50%;width:9px;height:9px;background:#e04a50;margin-right:8px}footer span.ready::before{background:#61d7a1}
+</style>
+<header><svg id="brand" viewBox="210 295 705 450" aria-label="LC Fitness" role="img" fill="white"><path d="M221 618L514 304L370 557H504L565 618ZM437 534L531 422Q563 384 614 384H902L828 436H617Q593 436 572 461L514 534ZM531 550H845L595 615Z"/><path fill="#c54542" d="M616 623L809 574L642 651Z"/><text x="318" y="720" font-family="Impact,Arial" font-weight="900" font-style="italic" font-size="53" letter-spacing="16" textLength="356" lengthAdjust="spacingAndGlyphs"><tspan fill="#c54542">LC</tspan> FITNESS</text></svg><div><time></time><span id="date"></span></div></header>
+<main><small>LC Fitness</small><h1>Connecting…</h1><p></p><form></form><output role="status" aria-live="polite"></output></main>
+<footer><span id="status">Starting kiosk</span><span>Need help? Ask the front desk.</span></footer>
+<script src="./client.js"></script><script>
+const $=s=>document.querySelector(s),form=$('form'),out=$('output'),demo=location.protocol==='file:'
+const day=t=>new Date(t+28800000).toISOString().slice(0,10)
+const clock=()=>{let d=new Date(),zone={timeZone:'Asia/Manila'}
+$('time').textContent=d.toLocaleTimeString('en-US',{...zone,hour:'numeric',minute:'2-digit',second:'2-digit'})
+$('#date').textContent=d.toLocaleDateString('en-US',{...zone,weekday:'long',month:'long',day:'numeric'})}
+clock();setInterval(clock,1000)
+let timer,busy=false
+function message(s,success=false){out.className=success?'ok':'';out.textContent=s}
+function normalize(s){s=s.trim().toUpperCase().replace(/^LC[- ]?/,'');return /^[A-F0-9]{8}$|^[0-9]{4}$/.test(s)?'LC-'+s:null}
+function sample(id,t){
+ if(id!=='LC-1001')throw Error('See the front desk to check your membership.')
+ let key='lc-kiosk-demo-'+day(t)
+ if(localStorage.getItem(key))throw Error('Already checked in today.')
+ localStorage.setItem(key,'yes')
+}
+function ready(save){
+ $('h1').textContent='Member check-in'
+ $('p').textContent=demo?'Try LC-1001 for a sample check-in.':'Scan your card or enter your member ID.'
+ $('#status').textContent=demo?'Demo • No live records':'Kiosk ready'
+ $('#status').className='ready'
+ form.innerHTML='<input id="code" aria-label="Member ID" placeholder="LC-XXXXXXXX" autocomplete="off" spellcheck="false" maxlength="16" required><button>Check in →</button>'
+ const input=$('#code')
+ input.focus()
+ document.addEventListener('click',()=>input.focus())
+ input.oninput=()=>{clearTimeout(timer);message('');timer=setTimeout(()=>{input.value=''},15000)}
+ form.onsubmit=async e=>{
+ e.preventDefault();if(busy)return
+ let id=normalize(input.value),t=Date.now()
+ clearTimeout(timer);input.value='';busy=true;input.disabled=true;$('button').disabled=true
+ try{
+ if(!id)throw Error('Check your ID and try again.')
+ if(!demo&&!navigator.onLine)throw Error('Offline. Please see the front desk.')
+ message('Checking membership…')
+ await save(id,t)
+ message('✓ Checked in. Enjoy your workout!',true)
+ }catch(err){message(err.code?'Check-in unavailable. Please see the front desk.':err.message)}
+ finally{busy=false;input.disabled=false;$('button').disabled=false;input.focus();timer=setTimeout(()=>message(''),4500)}
+ }
+}
+async function boot(){
+ if(demo)return ready(sample)
+ let base='https://www.gstatic.com/firebasejs/11.10.0/'
+ const [app,a,f]=await Promise.all(['app','auth','firestore'].map(name=>import(base+'firebase-'+name+'.js')))
+ let project=app.initializeApp(window.lcConfig),auth=a.getAuth(project),db=f.getFirestore(project)
+ await a.setPersistence(auth,a.inMemoryPersistence)
+ $('#status').textContent='Kiosk locked';$('h1').textContent='Start kiosk'
+ $('p').textContent='Sign in with the dedicated check-in account.'
+ form.innerHTML='<input type="email" aria-label="Kiosk email" placeholder="Kiosk email" required autocomplete="off"><input type="password" aria-label="Password" placeholder="Password" required autocomplete="off"><button>Start check-in</button>'
+ form.onsubmit=async e=>{
+ e.preventDefault();$('button').disabled=true;message('Connecting…')
+ try{
+ let {user}=await a.signInWithEmailAndPassword(auth,$('input').value.trim(),$('input[type=password]').value)
+ const role=await f.getDocFromServer(f.doc(db,'kiosks',user.uid))
+ if(role.data()?.enabled!==true)throw Error()
+ message('')
+ ready(async(member,at)=>{
+ let id=day(at)+'-'+member
+ try{await f.setDoc(f.doc(db,'visits',id),{id,member,at,staff:user.uid})}
+ catch{throw Error('Unable to check in. Already visited today or need help? Ask staff.')}
+ })
+ }catch{await a.signOut(auth);$('input[type=password]').value='';message('Check kiosk credentials and access.');$('button').disabled=false}
+ }
+}
+boot().catch(()=>message('Unable to connect. Check your internet connection and restart.'))
+</script></html>
+
