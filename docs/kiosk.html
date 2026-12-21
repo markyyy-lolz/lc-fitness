@@ -9,7 +9,7 @@
 <main><div class="art" aria-hidden="true"><img src="./pass.svg" class="passArt" alt=""></div><div class="gate"><small>Check-in station</small><h1>Connecting…</h1><p></p><form></form><output role="status" aria-live="polite"></output><div id="setup" hidden style="font-size:15px;line-height:1.5;color:#ddd"><span></span><strong style="user-select:all;display:block;overflow-wrap:anywhere" id="device"></strong><button type="button" id="pair" hidden style="margin-top:10px">Pair this device</button></div><a class="return" href="./index.html"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round" stroke-linecap="round" aria-hidden="true"><path d="M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z"/></svg> Staff &amp; owner dashboard</a></div></main>
 <div id="pass" hidden role="status" aria-live="polite"><article><img id="face" hidden alt="Member portrait"><div id="initials"></div><small>Check-in confirmed</small><h2 id="who"></h2><div id="number"></div><div id="days"></div><p id="stamp"></p></article></div>
 <footer><span id="status">Starting kiosk</span><span>Need help? Ask the front desk.</span></footer>
-<script src="./client.js"></script><script>
+<script src="./voice-pack.js"></script><script src="./client.js"></script><script>
 const $=s=>document.querySelector(s),form=$('form'),out=$('output'),demo=location.protocol==='file:'
 const day=t=>new Date(t+28800000).toISOString().slice(0,10)
 const clock=()=>{let d=new Date(),zone={timeZone:'Asia/Manila'}
@@ -51,6 +51,22 @@ function say(text,cheerful=false){
   speechSynthesis.speak(speech)
  }catch{}
 }
+let playing
+function silence(){
+ if(playing)playing.pause()
+ playing=null
+ globalThis.speechSynthesis?.cancel()
+}
+function announce(clip,text,upbeat=true){
+ silence()
+ if(localStorage.getItem('lc-voice')==='off'||document.hidden)return
+ const src=globalThis.lcAudio?.[clip]
+ if(!src||localStorage.getItem('lc-voice')==='system')return say(text,upbeat)
+ try{
+  const audio=playing=new Audio(src)
+  audio.play().catch(()=>{if(playing===audio)say(text,upbeat)})
+ }catch{say(text,upbeat)}
+}
 function scanResult(info,t){
  if(!info||document.hidden)return
  if(info.action==='pending'){message('Saved on this device. Pending verification. See reception before entering.');return}
@@ -63,8 +79,8 @@ function scanResult(info,t){
  $('#stamp').textContent=expired?'No entry recorded':(leaving?'Checked out at ':'Checked in at ')+new Date(t).toLocaleTimeString('en-US',{timeZone:'Asia/Manila',hour:'numeric',minute:'2-digit'})
  message(expired?'Membership expired':leaving?'Checked out. See you soon!':'Checked in. Enjoy your workout!',!expired)
  const first=info.name.trim().split(/\s+/)[0]||'Member'
- if(expired)say('Please see reception.')
- else say((leaving?'See you soon, ':'Welcome back, ')+first+'!',true)
+ if(expired)announce('expired','Please see reception.',false)
+ else announce(leaving?'bye':days<=6?'soon':'welcome',(leaving?'See you soon, ':'Welcome back, ')+first+'!',true)
 }
 function startQueue(f,db,user){
  const key='lc-scans-'+user.uid
@@ -164,14 +180,23 @@ function ready(save){
  if(!demo||typeof document.createElement==='function'){
  const voice=document.createElement('button')
  voice.className='voice';voice.type='button'
- function label(){voice.textContent=localStorage.getItem('lc-voice')==='off'?'Voice off':'Voice on'}
- voice.onclick=()=>{
-  const enable=localStorage.getItem('lc-voice')==='off'
-  localStorage.setItem('lc-voice',enable?'on':'off');label()
-  if(enable)say('Welcome back, Member!',true)
-  else globalThis.speechSynthesis?.cancel()
+ const preview=document.createElement('button')
+ preview.className='voice';preview.type='button';preview.textContent='Preview'
+ const mode=()=>({system:'system',off:'off'})[localStorage.getItem('lc-voice')]||'ai'
+ function label(){
+  voice.textContent={ai:'AI voice',system:'System voice',off:'Voice off'}[mode()]
+  voice.title='Switch between AI voice, system voice and mute'
+  preview.disabled=mode()==='off'
  }
- label();$('footer').append(voice)
+ preview.onclick=()=>announce('welcome','Welcome back, Member!')
+ voice.onclick=()=>{
+  silence()
+  localStorage.setItem('lc-voice',{ai:'system',system:'off',off:'ai'}[mode()])
+  label()
+ }
+ const controls=document.createElement('div')
+ controls.style.cssText='display:flex;gap:8px;align-items:center'
+ label();controls.append(voice,preview);$('footer').append(controls)
  }
  input.focus()
  document.addEventListener('click',()=>input.focus())
@@ -182,7 +207,7 @@ function ready(save){
  e.preventDefault();form.requestSubmit()
  }
 })
-document.addEventListener('visibilitychange',()=>{if(document.hidden){resetPass();input.value='';message('')}else input.focus()})
+document.addEventListener('visibilitychange',()=>{if(document.hidden){silence();resetPass();input.value='';message('')}else input.focus()})
 input.oninput=()=>{
  resetPass();clearTimeout(timer);clearTimeout(scanTimer);message('')
  let now=Date.now()

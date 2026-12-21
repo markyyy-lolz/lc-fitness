@@ -25,3 +25,6 @@ Visit https://markyyy-lolz.github.io/lc-fitness/member.html and create a persona
 For members created before v1.4 use Edit and Save once to populate validity before scanning. While a signed-in kiosk stays open, offline taps are stored locally with the scanned identifier and time. Pending scans do not verify access. Keep the kiosk open until synchronized. Private browser sessions can discard the queue when closed. The kiosk retries on reconnect and every 20 seconds. Scans older than 24 hours or rejected by the server need staff review in Alerts. Verify device time and check attendance before resolving alerts. Automatic voice greetings depend on available browser voices. The Voice button mutes greetings.
 
 Run node club-test.cjs for the simulated member and kiosk workflows. For local kiosk tests use LC-1001 for a membership expiring soon and LC-1003 for an expired pass.
+
+## Kiosk audio
+AI voice uses four prerecorded Kokoro af_heart announcements. Check-in uses a renewal reminder when six or fewer days remain. Member names stay on the display in AI mode. Click the voice button to cycle through AI voice, personalized System voice and Voice off. Preview tests the welcome clip without recording attendance. If autoplay is blocked, click Preview once on this device. The kiosk falls back to system speech on playback failure.

@@ -27,6 +27,22 @@ data.set('badges/00001234',{member:active});data.set('validity/'+active,{end:'20
  storage.set('lc-voice','off')
  run('scanResult')(result,at);assert.equal(spoken.length,3)
  storage.delete('lc-voice')
+ const played=[]
+ ctx.window=ctx
+ run(fs.readFileSync('docs/voice-pack.js','utf8'))
+ ctx.Audio=class{constructor(src){this.src=src}pause(){} async play(){played.push(this.src)}}
+ for(const [action,end,clip] of [['in','2027-01-31','welcome'],['in','2026-12-22','soon'],['out','2026-12-22','bye'],['expired','2026-12-20','expired']]){
+  run('scanResult')({...result,action,end},at)
+  assert.equal(played.at(-1),ctx.lcAudio[clip])
+  assert.match(played.at(-1),/^data:audio\/wav;base64,UklGR/)
+ }
+ storage.set('lc-voice','off')
+ run('scanResult')(result,at)
+ assert.equal(played.length,4)
+ storage.set('lc-voice','system')
+ run('scanResult')(result,at)
+ assert.equal(spoken.at(-1).text,'Welcome back, Test!')
+ storage.delete('lc-voice')
  await assert.rejects(scan(active,at+9999),/Already/)
  assert.equal((await scan(active,at+10000)).action,'out')
  await assert.rejects(scan(active,at+19999),/10 seconds/)
