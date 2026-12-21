@@ -1,17 +1,17 @@
-# LC Fitness • v1.1
+# LC Fitness • v1.2
 GitHub Pages serves docs on main. [Staff dashboard](https://markyyy-lolz.github.io/lc-fitness/) · [Check-in kiosk](https://markyyy-lolz.github.io/lc-fitness/kiosk.html)
 
 ## Windows
-Extract the ZIP first. Run LCFitness.exe for the staff window or LCFitness-Kiosk.exe for full-screen check-in. Both default to GitHub Pages. Press Alt+F4 to close the kiosk and clear its in-memory login. Run Kiosk-Demo.cmd for local testing with LC-1001. The demo is separate from the dashboard. Open docs/index.html locally for fictional dashboard data. Use only test information in local files.
+Extract the ZIP first. Run LCFitness.exe for the staff window or LCFitness-Kiosk.exe for full-screen check-in. Both default to GitHub Pages. Press Alt+F4 to close the kiosk and clear its in-memory login. Run Kiosk-Demo.cmd for local testing with LC-1001. The demo is separate from the dashboard. Open docs/index.html locally (append #staff for staff mode) for fictional dashboard data. Use only test information in local files.
 
 The unsigned launcher uses Edge, Chrome or Brave with a separate kiosk browser profile. It does not lock the Windows desktop or restrict other Windows shortcuts. Use a dedicated Windows account and supervised station. A USB scanner should enter the membership ID and send Enter. Manual ID entry also works. The display clears after each check-in. A second visit on the same Philippine calendar day is rejected.
 
 ## First setup
-1. In Firebase Authentication for lc-fitness-44384 create two distinct email/password users. Never commit credentials. Copy each UID from the Users list.
-2. Create a Firestore document staff/STAFF_UID and a separate kiosks/KIOSK_UID. Replace each placeholder with the actual UID. Give each document a boolean field enabled set to true. Never give the kiosk UID a staff document. To revoke access set enabled to false.
+1. In Firebase Authentication for lc-fitness-44384 create three distinct email/password users. Never commit credentials. Copy each UID from the Users list.
+2. Create separate Firestore documents staff/OWNER_UID (string role = owner), staff/STAFF_UID (string role = staff) and kiosks/KIOSK_UID. Replace each placeholder with the actual UID. Give each document a boolean field enabled set to true. Never give the kiosk UID a staff document. To revoke access set enabled to false.
 3. Check that the published database rules match firestore.rules. If needed use firebase deploy --only firestore:rules --project lc-fitness-44384. Firebase web settings in docs/client.js identify the project. Rules control data access.
-4. Sign into the dashboard and add real plans. Create a test member before launch. Confirm a valid check-in, duplicate rejection, expiration rejection and that a kiosk login cannot read the dashboard. Keep the PC clock synced. Kiosk IDs require LC- plus eight hexadecimal characters. Renew or edit older records once to populate the until field.
-5. The kiosk only submits visits. Its generic error can mean an invalid ID, expiration, duplicate, clock mismatch or denied access. Check attendance before retrying a delayed submission. Keep the station online.
+4. Sign into the dashboard and add real plans. Create a test member before launch. Confirm a valid check-in, duplicate rejection, expiration rejection and that a kiosk login cannot read the dashboard. Keep the PC clock synced. For an existing reader, use USB HID keyboard mode with Enter or Tab. In Members > Edit, focus USB HID card and scan the card. Codes may include 4-32 letters, numbers, hyphens or underscores. Keep leading zeros. The LC- prefix is reserved for system member IDs. Upload a photo with permission and save. It is center-cropped to 256 pixels. Scanning shows the name, ID, photo (or initials) and Philippine check-in time for 5 seconds. Renew or edit older records once to populate the until field.
+5. The kiosk looks up one card at a time and reads a limited profile after check-in. Its generic error can mean an invalid ID, expiration, duplicate, clock mismatch or denied access. Check attendance before retrying a delayed submission. Keep the station online.
 
 ## Maintenance
 Run build.cmd on x64 Windows with .NET Framework 4.x to rebuild both launchers. Run node test.cjs and node kiosk-test.cjs with Node 22+. These use simulated browser elements. The staff app loads full collections and assumes trusted operators. Payment entries record money already received. No money is transferred.

@@ -2,7 +2,36 @@ rules_version = '2';
 service cloud.firestore {
  match /databases/{database}/documents {
   function staff() {
-    return request.auth != null && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.enabled == true;
+    return request.auth != null && exists(/databases/$(database)/documents/staff/$(request.auth.uid)) && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.enabled == true;
+  }
+  function owner() {
+    return staff() && get(/databases/$(database)/documents/staff/$(request.auth.uid)).data.role == 'owner';
+  }
+  match /staff/{uid} {
+    allow get: if request.auth != null && request.auth.uid == uid;
+  }
+  function station() {
+    return request.auth != null && exists(/databases/$(database)/documents/kiosks/$(request.auth.uid)) && get(/databases/$(database)/documents/kiosks/$(request.auth.uid)).data.enabled == true;
+  }
+  function checkedIn(member) {
+    let t = request.time + duration.value(8,'h');
+    let id = string(t.year()) + '-' + two(t.month()) + '-' + two(t.day()) + '-' + member;
+    let visit = get(/databases/$(database)/documents/visits/$(id)).data;
+    return visit.staff == request.auth.uid && visit.at >= request.time.toMillis() - 120000;
+  }
+  match /cards/{member} {
+    allow get: if station() && checkedIn(member);
+    allow create,update: if staff() && request.resource.data.keys().hasOnly(['name','photo'])
+      && request.resource.data.name is string && request.resource.data.photo is string
+      && request.resource.data.photo.size() < 180000;
+  }
+  match /badges/{badge} {
+    allow get: if staff() || station();
+    allow create,update: if staff() && request.resource.data.keys().hasOnly(['member'])
+      && request.resource.data.member.matches('LC-[A-F0-9]{8}')
+      && getAfter(/databases/$(database)/documents/members/$(request.resource.data.member)).data.badge == badge
+      && (!exists(/databases/$(database)/documents/badges/$(badge)) || resource.data.member == request.resource.data.member);
+    allow delete: if staff() && getAfter(/databases/$(database)/documents/members/$(resource.data.member)).data.badge != badge;
   }
   function signed() {
     return staff() && request.resource.data.staff == request.auth.uid;
@@ -16,7 +45,7 @@ service cloud.firestore {
   }
   match /plans/{id} {
     allow read: if staff();
-    allow create,update: if signed() && request.resource.data.id == id
+    allow create,update: if owner() && signed() && request.resource.data.id == id
       && request.resource.data.days is int && request.resource.data.days > 0
       && request.resource.data.price is number && request.resource.data.price >= 0;
   }
@@ -45,7 +74,7 @@ service cloud.firestore {
       && exists(/databases/$(database)/documents/members/$(request.resource.data.member));
   }
   match /payments/{id} {
-    allow read: if staff();
+    allow read: if owner();
     allow create: if signed() && request.resource.data.id == id
       && request.resource.data.at is int
       && request.resource.data.amount == get(/databases/$(database)/documents/plans/$(request.resource.data.planId)).data.price
@@ -53,5 +82,3 @@ service cloud.firestore {
   }
  }
 }
-
-
